@@ -3,6 +3,16 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/);
 el proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.2.1] - 2026-12-02
+
+### Corregido
+
+- `--set-default` y `--unset-default` (y por tanto `make install` y
+  `make uninstall`) abrían las preferencias en lugar de cambiar el navegador
+  predeterminado.
+- Se detectan los lanzadores de navegador que no declaran `MimeType` pero
+  aceptan URL, como un `.desktop` propio de «Brave (Tor)» con `--tor`.
+
 ## [0.2.0] - 2026-12-02
 
 ### Añadido
@@ -44,5 +54,6 @@ el proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 - `Makefile` para instalar en `~/.local` y registrar el navegador
   predeterminado.
 
+[0.2.1]: https://github.com/valenciaj/gnome-browser-selector/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/valenciaj/gnome-browser-selector/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/valenciaj/gnome-browser-selector/releases/tag/v0.1.0
