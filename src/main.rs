@@ -73,7 +73,36 @@ struct Cli {
     preferences: bool,
 }
 
+/// What an invocation does, decided before touching GTK or the config.
+#[derive(Debug, PartialEq, Eq)]
+enum Action {
+    ConfigPath,
+    SetDefault,
+    UnsetDefault,
+    List,
+    Preferences,
+    /// Open URLs (rules, `--browser` or the selector).
+    Open,
+}
+
 impl Cli {
+    fn action(&self) -> Action {
+        if self.config_path {
+            Action::ConfigPath
+        } else if self.set_default {
+            Action::SetDefault
+        } else if self.unset_default {
+            Action::UnsetDefault
+        } else if self.list {
+            Action::List
+        } else if self.preferences || (self.urls.is_empty() && !self.ask && !self.dry_run) {
+            // No URLs and nothing else to do (e.g. started from the app grid).
+            Action::Preferences
+        } else {
+            Action::Open
+        }
+    }
+
     /// Options forced from the command line (override the rule's).
     fn forced_open_in(&self) -> Option<OpenIn> {
         if self.new_window {
@@ -89,13 +118,13 @@ impl Cli {
 fn main() -> ExitCode {
     let cli = Cli::parse();
 
-    if cli.config_path {
+    let action = cli.action();
+    if action == Action::ConfigPath {
         println!("{}", config::config_path().display());
         return ExitCode::SUCCESS;
     }
     let has_display = std::env::var_os("WAYLAND_DISPLAY").is_some() || std::env::var_os("DISPLAY").is_some();
-    // No URLs and nothing else to do (e.g. started from the app grid).
-    if cli.preferences || (cli.urls.is_empty() && !cli.ask && !cli.list && !cli.dry_run) {
+    if action == Action::Preferences {
         if !has_display {
             eprintln!("error: no hay sesión gráfica para mostrar las preferencias (ver --help)");
             return ExitCode::FAILURE;
@@ -103,8 +132,8 @@ fn main() -> ExitCode {
         app::run(app::Mode::Preferences);
         return ExitCode::SUCCESS;
     }
-    if cli.set_default || cli.unset_default {
-        let result = if cli.set_default {
+    if matches!(action, Action::SetDefault | Action::UnsetDefault) {
+        let result = if action == Action::SetDefault {
             default_browser::set_default().map(|id| format!("Navegador predeterminado: {id}"))
         } else {
             default_browser::unset_default().map(|id| format!("Navegador predeterminado restaurado: {id}"))
@@ -134,7 +163,7 @@ fn main() -> ExitCode {
         eprintln!("aviso: {w}");
     }
 
-    if cli.list {
+    if action == Action::List {
         print_list(&catalog);
         return ExitCode::SUCCESS;
     }
@@ -260,5 +289,39 @@ fn print_list(catalog: &Catalog) {
             line.push_str("  (oculto)");
         }
         println!("{line}");
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn action(args: &[&str]) -> Action {
+        let argv = std::iter::once("gnome-browser-selector").chain(args.iter().copied());
+        Cli::try_parse_from(argv).unwrap().action()
+    }
+
+    #[test]
+    fn actions() {
+        assert_eq!(action(&[]), Action::Preferences);
+        assert_eq!(action(&["--preferences"]), Action::Preferences);
+        assert_eq!(action(&["--set-default"]), Action::SetDefault);
+        assert_eq!(action(&["--unset-default"]), Action::UnsetDefault);
+        assert_eq!(action(&["--config-path"]), Action::ConfigPath);
+        assert_eq!(action(&["--list"]), Action::List);
+        assert_eq!(action(&["--ask"]), Action::Open);
+        assert_eq!(action(&["https://a.com"]), Action::Open);
+        assert_eq!(action(&["-n", "a.com"]), Action::Open);
+        assert_eq!(action(&["-p", "-b", "x", "a.com"]), Action::Open);
+    }
+
+    #[test]
+    fn exclusive_flags() {
+        let parse = |args: &[&str]| {
+            Cli::try_parse_from(std::iter::once("gnome-browser-selector").chain(args.iter().copied()))
+        };
+        assert!(parse(&["--set-default", "a.com"]).is_err());
+        assert!(parse(&["--list", "--preferences"]).is_err());
+        assert!(parse(&["--ask", "-b", "x"]).is_err());
     }
 }

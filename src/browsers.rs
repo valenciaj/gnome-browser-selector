@@ -284,10 +284,24 @@ impl Catalog {
     /// `preferred` is a desktop id (e.g. the previous default browser) to
     /// list first.
     pub fn discover(config: &Config, preferred: Option<&str>) -> (Catalog, Vec<String>) {
+        // Registered URL handlers, plus browser launchers that accept URLs
+        // but declare no MIME types (e.g. a hand-made "Brave (Tor)").
         let infos = gio::AppInfo::all_for_type("x-scheme-handler/https")
             .into_iter()
             .chain(gio::AppInfo::all_for_type("x-scheme-handler/http"))
             .filter_map(|a| a.downcast::<gio_unix::DesktopAppInfo>().ok())
+            .chain(
+                gio::AppInfo::all()
+                    .into_iter()
+                    .filter_map(|a| a.downcast::<gio_unix::DesktopAppInfo>().ok())
+                    .filter(|d| {
+                        let is_browser =
+                            d.categories().is_some_and(|c| c.split(';').any(|c| c == "WebBrowser"));
+                        let exec =
+                            d.commandline().map(|p| p.to_string_lossy().into_owned()).unwrap_or_default();
+                        is_browser && accepts_urls(&exec)
+                    }),
+            )
             .map(|d| DesktopInfo {
                 id: d.id().map(|s| s.trim_end_matches(".desktop").to_string()).unwrap_or_default(),
                 name: d.name().to_string(),
@@ -375,6 +389,12 @@ impl Catalog {
 
 fn config_preferred(preferred: Option<&str>, b: &Browser) -> bool {
     preferred.is_some_and(|p| p.trim_end_matches(".desktop") == b.id)
+}
+
+/// Whether an Exec line takes URLs or files (`%u`, `%U`, `%f`, `%F`).
+/// Web-app shortcuts (`chrome --app-id=…`) don't, and are left out.
+pub fn accepts_urls(exec: &str) -> bool {
+    split_exec(exec).iter().any(|t| matches!(t.as_str(), "%u" | "%U" | "%f" | "%F"))
 }
 
 /// Splits an Exec line, as GLib does for desktop files.
@@ -668,6 +688,21 @@ mod tests {
         assert_eq!(ids, ["google-chrome", "firefox"]);
         assert_eq!(browsers[0].family, Family::Chromium);
         assert_eq!(browsers[1].family, Family::Firefox);
+    }
+
+    #[test]
+    fn wrapper_with_extra_args_is_a_separate_browser() {
+        let infos = vec![
+            info("brave-browser", "Brave Web Browser", "/usr/bin/brave-browser-stable %U", true),
+            info("com.brave.Browser", "Brave Web Browser", "/usr/bin/brave-browser-stable %U", false),
+            info("brave-tor", "Brave (Tor)", "/usr/bin/brave-browser-stable --tor %U", true),
+        ];
+        let browsers = browsers_from_desktop(&infos);
+        let ids: Vec<_> = browsers.iter().map(|b| b.id.as_str()).collect();
+        assert_eq!(ids, ["brave-browser", "brave-tor"]);
+        assert_eq!(browsers[1].family, Family::Chromium);
+        assert!(accepts_urls("/usr/bin/brave-browser-stable --tor %U"));
+        assert!(!accepts_urls("/opt/google/chrome/google-chrome --profile-directory=Default --app-id=abc"));
     }
 
     #[test]
