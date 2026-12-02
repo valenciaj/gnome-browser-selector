@@ -14,3 +14,14 @@ StartupWMClass=es.valenciaj.BrowserSelector
 Categories=Network;WebBrowser;GTK;
 MimeType=x-scheme-handler/http;x-scheme-handler/https;text/html;application/xhtml+xml;
 Keywords=browser;profile;link;url;navegador;perfil;enlace;
+Actions=open-link;preferences;
+
+[Desktop Action open-link]
+Name=Open a Link…
+Name[es]=Abrir un enlace…
+Exec=@BINDIR@/gnome-browser-selector --ask
+
+[Desktop Action preferences]
+Name=Preferences
+Name[es]=Preferencias
+Exec=@BINDIR@/gnome-browser-selector --preferences
