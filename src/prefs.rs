@@ -1084,18 +1084,18 @@ impl Prefs {
                 let mut rule = build();
                 pattern_group.set_description(Some(match rule.kind {
                     RuleKind::Domain => {
-                        "Se compara con el dominio del enlace. «voiper.es»: solo ese dominio. \
-                         «*.voiper.es»: el dominio y sus subdominios. «dev-*.foo.com»: «*» dentro \
+                        "Se compara con el dominio del enlace. «valenciaj.example»: solo ese dominio. \
+                         «*.valenciaj.example»: el dominio y sus subdominios. «dev-*.foo.com»: «*» dentro \
                          de una parte del nombre, sin cruzar puntos."
                     }
                     RuleKind::Prefix => {
                         "Comienzo de la URL, sin distinguir mayúsculas; sin «https://» vale para http y \
-                         https. «github.com/voiper»: esa organización y lo que cuelga de ella, pero no \
-                         «github.com/voiper-labs». Termina en «*» para un prefijo literal."
+                         https. «github.com/valenciaj»: esa organización y lo que cuelga de ella, pero no \
+                         «github.com/valenciaj-labs». Termina en «*» para un prefijo literal."
                     }
                     RuleKind::Regex => {
                         "Expresión regular sobre la URL completa, sin distinguir mayúsculas. \
-                         Ejemplo: ^https://github\\.com/voiper/"
+                         Ejemplo: ^https://github\\.com/valenciaj-labs/"
                     }
                 }));
                 pattern_row.remove_css_class("error");

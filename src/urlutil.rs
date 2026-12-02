@@ -180,7 +180,7 @@ mod tests {
 
     #[test]
     fn host_extraction() {
-        assert_eq!(host_of("https://App.Voiper.es:8443/x").as_deref(), Some("app.voiper.es"));
+        assert_eq!(host_of("https://App.Valenciaj.example:8443/x").as_deref(), Some("app.valenciaj.example"));
         assert_eq!(host_of("file:///tmp/x"), None);
     }
 

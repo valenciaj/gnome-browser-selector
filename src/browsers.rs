@@ -712,16 +712,16 @@ mod tests {
         std::fs::write(
             &p,
             r#"{"profile":{"info_cache":{
-                "Profile 2":{"name":"voiper.es","user_name":"b@voiper.es"},
+                "Profile 2":{"name":"valenciaj.example","user_name":"b@valenciaj.example"},
                 "Default":{"name":"Javier"},
                 "Profile 10":{"name":"Otro"},
-                "Profile 1":{"name":"voiper.es","user_name":""}
+                "Profile 1":{"name":"valenciaj.example","user_name":""}
             }}}"#,
         )
         .unwrap();
         let profiles = chromium_profiles(&p).unwrap();
         let labels: Vec<_> = profiles.iter().map(|p| p.label.as_str()).collect();
-        assert_eq!(labels, ["Javier", "voiper.es (Profile 1)", "voiper.es (b@voiper.es)", "Otro"]);
+        assert_eq!(labels, ["Javier", "valenciaj.example (Profile 1)", "valenciaj.example (b@valenciaj.example)", "Otro"]);
     }
 
     #[test]

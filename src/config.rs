@@ -262,7 +262,7 @@ mod tests {
 
             [[entries]]
             id = "google-chrome/Profile 1"
-            label = "Voiper"
+            label = "Personal"
 
             [[entries]]
             id = "opera"
@@ -275,12 +275,12 @@ mod tests {
             data_dir = "~/.local/share/gnome-browser-selector/instances/pruebas"
 
             [[rules]]
-            pattern = "*.voiper.es"
+            pattern = "*.valenciaj.example"
             entry = "google-chrome/Profile 1"
 
             [[rules]]
             kind = "regex"
-            pattern = "^https://github\\.com/voiper/"
+            pattern = "^https://github\\.com/valenciaj-labs/"
             entry = "firefox/default-release"
             private = true
             open_in = "window"
@@ -354,7 +354,7 @@ mod tests {
         let rule = RuleConfig {
             name: None,
             kind: RuleKind::Domain,
-            pattern: "app.voiper.es".into(),
+            pattern: "app.valenciaj.example".into(),
             entry: "google-chrome/Profile 1".into(),
             private: true,
             open_in: OpenIn::Default,

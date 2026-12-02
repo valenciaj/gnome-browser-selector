@@ -84,7 +84,7 @@ pub fn compile_all(configs: &[RuleConfig]) -> (Vec<Rule>, Vec<String>) {
     (ok, errors)
 }
 
-/// Host pattern, e.g. `voiper.es`, `*.voiper.es`, `*.google.*`, `dev-*.foo.com`.
+/// Host pattern, e.g. `valenciaj.example`, `*.valenciaj.example`, `*.google.*`, `dev-*.foo.com`.
 ///
 /// * A leading `*.` means "this domain or any subdomain of it".
 /// * Any other `*` is a glob inside a single label (never crosses a dot).
@@ -153,13 +153,13 @@ impl DomainPattern {
     }
 }
 
-/// URL prefix, e.g. `github.com/voiper` or `https://gitlab.com/grupo/`.
+/// URL prefix, e.g. `github.com/valenciaj` or `https://gitlab.com/grupo/`.
 ///
 /// * Without a scheme it applies to both `http://` and `https://`.
 /// * Case-insensitive; the host is normalised (punycode).
-/// * Respects path segments: `github.com/voiper` matches `…/voiper`,
-///   `…/voiper/repo` and `…/voiper?tab=x`, but not `…/voiper-labs`.
-///   A trailing `*` turns that off (`github.com/voiper*`).
+/// * Respects path segments: `github.com/valenciaj` matches `…/valenciaj`,
+///   `…/valenciaj/repo` and `…/valenciaj?tab=x`, but not `…/valenciaj-labs`.
+///   A trailing `*` turns that off (`github.com/valenciaj*`).
 #[derive(Debug, Clone, PartialEq)]
 pub struct PrefixPattern {
     scheme: Option<String>,
@@ -245,8 +245,8 @@ fn glob_label(pattern: &str, text: &str) -> bool {
 
 /// Rules the selector can offer to remember for `url`: the exact host,
 /// then (for http/https) prefixes with the first one and two path
-/// segments, e.g. `github.com`, `github.com/voiper`,
-/// `github.com/voiper/centralita`.
+/// segments, e.g. `github.com`, `github.com/valenciaj`,
+/// `github.com/valenciaj/dotfiles`.
 pub fn remember_options(url: &str) -> Vec<(RuleKind, String)> {
     let Ok(u) = Url::parse(url) else { return vec![] };
     let Some(host) = u.host_str().map(|h| h.trim_end_matches('.').to_ascii_lowercase()) else {
@@ -287,19 +287,19 @@ mod tests {
 
     #[test]
     fn exact_domain() {
-        assert!(dm("voiper.es", "voiper.es"));
-        assert!(!dm("voiper.es", "www.voiper.es"));
-        assert!(!dm("voiper.es", "notvoiper.es"));
-        assert!(dm("VOIPER.es.", "voiper.es"));
+        assert!(dm("valenciaj.example", "valenciaj.example"));
+        assert!(!dm("valenciaj.example", "www.valenciaj.example"));
+        assert!(!dm("valenciaj.example", "notvalenciaj.example"));
+        assert!(dm("VALENCIAJ.example.", "valenciaj.example"));
     }
 
     #[test]
     fn subdomains() {
-        assert!(dm("*.voiper.es", "voiper.es"));
-        assert!(dm("*.voiper.es", "app.voiper.es"));
-        assert!(dm("*.voiper.es", "a.b.voiper.es"));
-        assert!(!dm("*.voiper.es", "notvoiper.es"));
-        assert!(!dm("*.voiper.es", "voiper.es.evil.com"));
+        assert!(dm("*.valenciaj.example", "valenciaj.example"));
+        assert!(dm("*.valenciaj.example", "app.valenciaj.example"));
+        assert!(dm("*.valenciaj.example", "a.b.valenciaj.example"));
+        assert!(!dm("*.valenciaj.example", "notvalenciaj.example"));
+        assert!(!dm("*.valenciaj.example", "valenciaj.example.evil.com"));
     }
 
     #[test]
@@ -316,8 +316,8 @@ mod tests {
 
     #[test]
     fn lenient_parsing() {
-        assert!(dm("https://app.voiper.es/path?x", "app.voiper.es"));
-        assert!(dm("voiper.es:8443", "voiper.es"));
+        assert!(dm("https://app.valenciaj.example/path?x", "app.valenciaj.example"));
+        assert!(dm("valenciaj.example:8443", "valenciaj.example"));
         assert!(dm("*.ñandú.es", "www.xn--and-6ma2c.es"));
         assert!(DomainPattern::parse("a..b").is_err());
         assert!(DomainPattern::parse("").is_err());
@@ -337,32 +337,32 @@ mod tests {
 
     #[test]
     fn prefix_respects_segments() {
-        let p = "github.com/voiper";
-        assert!(pm(p, "https://github.com/voiper"));
-        assert!(pm(p, "https://github.com/voiper/repo/pulls"));
-        assert!(pm(p, "http://github.com/voiper?tab=repositories"));
-        assert!(pm(p, "https://github.com/voiper#readme"));
-        assert!(pm(p, "https://github.com/Voiper/Repo"));
-        assert!(!pm(p, "https://github.com/voiper-labs"));
-        assert!(!pm(p, "https://github.com/other/voiper"));
-        assert!(!pm(p, "https://gist.github.com/voiper"));
-        assert!(!pm(p, "ftp://github.com/voiper"));
+        let p = "github.com/valenciaj";
+        assert!(pm(p, "https://github.com/valenciaj"));
+        assert!(pm(p, "https://github.com/valenciaj/repo/pulls"));
+        assert!(pm(p, "http://github.com/valenciaj?tab=repositories"));
+        assert!(pm(p, "https://github.com/valenciaj#readme"));
+        assert!(pm(p, "https://github.com/Valenciaj/Repo"));
+        assert!(!pm(p, "https://github.com/valenciaj-labs"));
+        assert!(!pm(p, "https://github.com/other/valenciaj"));
+        assert!(!pm(p, "https://gist.github.com/valenciaj"));
+        assert!(!pm(p, "ftp://github.com/valenciaj"));
         assert!(!pm(p, "about:blank"));
     }
 
     #[test]
     fn prefix_variants() {
         // Explicit scheme.
-        assert!(pm("https://github.com/voiper/", "https://github.com/voiper/x"));
-        assert!(!pm("https://github.com/voiper/", "http://github.com/voiper/x"));
+        assert!(pm("https://github.com/valenciaj/", "https://github.com/valenciaj/x"));
+        assert!(!pm("https://github.com/valenciaj/", "http://github.com/valenciaj/x"));
         // Trailing "*": raw prefix.
-        assert!(pm("github.com/voi*", "https://github.com/voiper-labs/x"));
+        assert!(pm("github.com/valen*", "https://github.com/valenciaj-labs/x"));
         assert!(pm("github.co*", "https://github.community/"));
         // Bare host: the whole site, but not look-alike hosts.
         assert!(pm("github.com", "https://github.com/anything"));
         assert!(!pm("github.com", "https://github.com.evil.com/"));
         // Case, IDN and ports.
-        assert!(pm("GitHub.com/VOIPER", "https://github.com/voiper/x"));
+        assert!(pm("GitHub.com/VALENCIAJ", "https://github.com/valenciaj/x"));
         assert!(pm("ñandú.es/tienda", "https://xn--and-6ma2c.es/tienda/1"));
         assert!(pm("localhost:8080/app", "http://localhost:8080/app/x"));
         assert!(!pm("localhost:8080/app", "http://localhost:9090/app/x"));
@@ -384,11 +384,11 @@ mod tests {
             remember_options(u).into_iter().map(|(k, p)| format!("{k:?}:{p}")).collect()
         };
         assert_eq!(
-            opts("https://github.com/voiper/centralita/pulls?q=1"),
-            ["Domain:github.com", "Prefix:github.com/voiper", "Prefix:github.com/voiper/centralita"]
+            opts("https://github.com/valenciaj/dotfiles/pulls?q=1"),
+            ["Domain:github.com", "Prefix:github.com/valenciaj", "Prefix:github.com/valenciaj/dotfiles"]
         );
-        assert_eq!(opts("https://app.voiper.es/"), ["Domain:app.voiper.es"]);
-        assert_eq!(opts("https://app.voiper.es"), ["Domain:app.voiper.es"]);
+        assert_eq!(opts("https://app.valenciaj.example/"), ["Domain:app.valenciaj.example"]);
+        assert_eq!(opts("https://app.valenciaj.example"), ["Domain:app.valenciaj.example"]);
         assert_eq!(opts("http://localhost:8080/app"), ["Domain:localhost", "Prefix:localhost:8080/app"]);
         assert_eq!(opts("https://a.com//x"), ["Domain:a.com"]);
         assert!(opts("file:///tmp/x.html").is_empty());
@@ -396,7 +396,7 @@ mod tests {
 
         // Every option, turned into a rule, must match the URL it came from.
         for url in [
-            "https://github.com/Voiper/Centralita/pulls",
+            "https://github.com/Valenciaj/Dotfiles/pulls",
             "http://localhost:8080/app/x",
             "https://xn--and-6ma2c.es/tienda/caf%C3%A9",
             "https://a.com/b%20c/d?x=1#y",
@@ -422,22 +422,22 @@ mod tests {
 
     #[test]
     fn first_match_wins_and_disabled_skipped() {
-        let mut disabled = rule(RuleKind::Domain, "*.voiper.es", "disabled");
+        let mut disabled = rule(RuleKind::Domain, "*.valenciaj.example", "disabled");
         disabled.enabled = false;
         let configs = vec![
             disabled,
-            rule(RuleKind::Regex, r"^https://github\.com/voiper/", "work"),
+            rule(RuleKind::Regex, r"^https://github\.com/valenciaj-labs/", "work"),
             rule(RuleKind::Prefix, "github.com/valenciaj", "personal-gh"),
             rule(RuleKind::Domain, "*.github.com", "personal"),
-            rule(RuleKind::Domain, "*.voiper.es", "work2"),
+            rule(RuleKind::Domain, "*.valenciaj.example", "work2"),
         ];
         let (rules, errs) = compile_all(&configs);
         assert!(errs.is_empty());
         let m = |u: &str| find_match(&rules, u).map(|r| r.config.entry.clone());
-        assert_eq!(m("https://GitHub.com/voiper/repo").as_deref(), Some("work"));
+        assert_eq!(m("https://GitHub.com/valenciaj-labs/repo").as_deref(), Some("work"));
         assert_eq!(m("https://github.com/rust-lang").as_deref(), Some("personal"));
         assert_eq!(m("https://github.com/valenciaj/gnome-browser-selector").as_deref(), Some("personal-gh"));
-        assert_eq!(m("https://app.voiper.es/").as_deref(), Some("work2"));
+        assert_eq!(m("https://app.valenciaj.example/").as_deref(), Some("work2"));
         assert_eq!(m("https://example.com/"), None);
         assert_eq!(m("file:///tmp/x.html"), None);
     }
