@@ -83,10 +83,7 @@ fn has_scheme(s: &str) -> bool {
     }
     // "localhost:8080" / "example.com:443/x" are host:port, not schemes.
     let after = &s[idx + 1..];
-    if after.chars().next().is_some_and(|c| c.is_ascii_digit()) {
-        return false;
-    }
-    true
+    !after.chars().next().is_some_and(|c| c.is_ascii_digit())
 }
 
 fn looks_like_host(s: &str) -> bool {
