@@ -17,8 +17,8 @@ Escrito en Rust con GTK 4 y libadwaita.
     `profiles.ini`.
 - **Instancias aisladas**: un navegador con su propio directorio de datos, que
   no comparte sesión con el resto.
-- **Reglas** por dominio (con comodines) o por expresión regular, con modo
-  privado y pestaña o ventana nueva.
+- **Reglas** por dominio (con comodines), por prefijo de URL o por expresión
+  regular, con modo privado y pestaña o ventana nueva.
 - Ventana de selección:
   - URL editable, con un botón para quitar parámetros de rastreo.
   - Teclas **1–9** para elegir.
@@ -153,7 +153,7 @@ Las reglas se definen en el fichero de configuración, en `[[rules]]`:
 
 ```toml
 [[rules]]
-kind    = "domain"                  # "domain" (por defecto) o "regex"
+kind    = "domain"                  # "domain" (por defecto), "prefix" o "regex"
 pattern = "*.voiper.es"
 entry   = "google-chrome/Profile 1" # id de --list
 private = false                     # opcional: modo privado
@@ -182,6 +182,41 @@ comparan en punycode (`ñandú.es` equivale a `xn--and-6ma2c.es`).
   un punto.
 - Si pegas una URL completa como patrón (`https://app.voiper.es/x`), se queda
   solo con el host.
+
+### `kind = "prefix"`
+
+Comienzo de la URL. Es la forma más sencilla de afinar por ruta, por ejemplo
+para enviar cada usuario u organización de GitHub a un perfil distinto:
+
+```toml
+[[rules]]
+kind = "prefix"
+pattern = "github.com/voiper"
+entry = "google-chrome/Profile 1"
+
+[[rules]]
+kind = "prefix"
+pattern = "github.com/valenciaj"
+entry = "google-chrome/Default"
+```
+
+- **Sin esquema** (`github.com/…`) vale para `http://` y `https://`. **Con
+  esquema** (`https://github.com/…`), solo para ese.
+- **No distingue mayúsculas** (`GitHub.com/Voiper` es lo mismo), y el dominio
+  se normaliza como en `domain`.
+- **Respeta los segmentos de la ruta**: el prefijo tiene que acabar donde acaba
+  un segmento de la URL.
+
+| Patrón | Coincide | No coincide |
+|---|---|---|
+| `github.com/voiper` | `github.com/voiper`, `github.com/voiper/repo`, `github.com/voiper?tab=x` | `github.com/voiper-labs`, `gist.github.com/voiper` |
+| `github.com/voiper/` | `github.com/voiper/repo` | `github.com/voiper` |
+| `github.com/voi*` | `github.com/voiper`, `github.com/voiper-labs` | `github.com/other` |
+| `https://gitlab.com/grupo` | `https://gitlab.com/grupo/x` | `http://gitlab.com/grupo/x` |
+| `github.com` | todo `github.com` | `github.com.evil.com`, `gist.github.com` |
+
+Un `*` **al final** convierte el patrón en un prefijo literal, que puede cortar
+a mitad de segmento. En cualquier otra posición, `*` no está permitido.
 
 ### `kind = "regex"`
 

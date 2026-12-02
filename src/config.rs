@@ -67,8 +67,12 @@ pub struct InstanceConfig {
 #[derive(Debug, Clone, Copy, Default, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
 pub enum RuleKind {
+    /// Host pattern with wildcards.
     #[default]
     Domain,
+    /// URL prefix, respecting path segments.
+    Prefix,
+    /// Regular expression over the whole URL.
     Regex,
 }
 

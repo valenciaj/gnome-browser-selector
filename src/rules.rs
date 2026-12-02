@@ -4,6 +4,7 @@
 //! wins. See README for the pattern syntax.
 
 use regex::{Regex, RegexBuilder};
+use url::Url;
 
 use crate::config::{OpenIn, RuleConfig, RuleKind};
 use crate::urlutil::host_of;
@@ -20,6 +21,7 @@ pub struct Rule {
 #[derive(Debug, Clone)]
 enum Matcher {
     Domain(DomainPattern),
+    Prefix(PrefixPattern),
     Regex(Regex),
 }
 
@@ -27,6 +29,7 @@ impl Rule {
     pub fn compile(index: usize, config: RuleConfig) -> Result<Self, String> {
         let matcher = match config.kind {
             RuleKind::Domain => Matcher::Domain(DomainPattern::parse(&config.pattern)?),
+            RuleKind::Prefix => Matcher::Prefix(PrefixPattern::parse(&config.pattern)?),
             RuleKind::Regex => Matcher::Regex(
                 RegexBuilder::new(&config.pattern)
                     .case_insensitive(true)
@@ -43,6 +46,7 @@ impl Rule {
         }
         match &self.matcher {
             Matcher::Domain(p) => host_of(url).is_some_and(|h| p.matches(&h)),
+            Matcher::Prefix(p) => p.matches(url),
             Matcher::Regex(r) => r.is_match(url),
         }
     }
@@ -50,6 +54,7 @@ impl Rule {
     pub fn describe(&self) -> String {
         let kind = match self.config.kind {
             RuleKind::Domain => "domain",
+            RuleKind::Prefix => "prefix",
             RuleKind::Regex => "regex",
         };
         let mut s = format!("#{} {} «{}» → {}", self.index, kind, self.config.pattern, self.config.entry);
@@ -148,6 +153,73 @@ impl DomainPattern {
     }
 }
 
+/// URL prefix, e.g. `github.com/voiper` or `https://gitlab.com/grupo/`.
+///
+/// * Without a scheme it applies to both `http://` and `https://`.
+/// * Case-insensitive; the host is normalised (punycode).
+/// * Respects path segments: `github.com/voiper` matches `…/voiper`,
+///   `…/voiper/repo` and `…/voiper?tab=x`, but not `…/voiper-labs`.
+///   A trailing `*` turns that off (`github.com/voiper*`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct PrefixPattern {
+    scheme: Option<String>,
+    /// Everything after `://`, lower-case.
+    rest: String,
+    partial: bool,
+}
+
+impl PrefixPattern {
+    pub fn parse(pattern: &str) -> Result<Self, String> {
+        let p = pattern.trim();
+        let partial = p.ends_with('*');
+        let p = p.trim_end_matches('*');
+        if p.is_empty() {
+            return Err("prefijo vacío".into());
+        }
+        if p.contains('*') {
+            return Err("en un prefijo, «*» solo se admite al final".into());
+        }
+        let (scheme, body) = match p.split_once("://") {
+            Some((s, b)) => (Some(s.to_ascii_lowercase()), b),
+            None => (None, p),
+        };
+        if body.is_empty() {
+            return Err("falta el dominio en el prefijo".into());
+        }
+        let parse_scheme = scheme.as_deref().unwrap_or("https");
+        let url =
+            Url::parse(&format!("{parse_scheme}://{body}")).map_err(|e| format!("prefijo no válido: {e}"))?;
+        if url.host_str().is_none_or(str::is_empty) {
+            return Err("falta el dominio en el prefijo".into());
+        }
+        let normalized = url.as_str();
+        let mut rest = normalized[normalized.find("://").map_or(0, |i| i + 3)..].to_lowercase();
+        // The URL parser adds "/" after a bare host; with a trailing "*"
+        // ("github.co*") the user wants the raw text instead.
+        if partial && !body.contains(['/', '?', '#']) {
+            rest = rest.trim_end_matches('/').to_string();
+        }
+        Ok(PrefixPattern { scheme, rest, partial })
+    }
+
+    /// `url` must be normalised (as `urlutil::normalize_arg` returns it).
+    pub fn matches(&self, url: &str) -> bool {
+        let lower = url.to_lowercase();
+        let Some((scheme, rest)) = lower.split_once("://") else { return false };
+        let scheme_ok = match &self.scheme {
+            Some(s) => s == scheme,
+            None => scheme == "http" || scheme == "https",
+        };
+        if !scheme_ok || !rest.starts_with(&self.rest) {
+            return false;
+        }
+        if self.partial || self.rest.ends_with(['/', '?', '#', '&', '=']) {
+            return true;
+        }
+        matches!(rest[self.rest.len()..].chars().next(), None | Some('/' | '?' | '#'))
+    }
+}
+
 /// Glob match within a single label: `*` = any (possibly empty) sequence.
 fn glob_label(pattern: &str, text: &str) -> bool {
     let parts: Vec<&str> = pattern.split('*').collect();
@@ -231,6 +303,53 @@ mod tests {
         assert!(!glob_label("ab*ba", "aba"));
     }
 
+    fn pm(p: &str, url: &str) -> bool {
+        PrefixPattern::parse(p).unwrap().matches(url)
+    }
+
+    #[test]
+    fn prefix_respects_segments() {
+        let p = "github.com/voiper";
+        assert!(pm(p, "https://github.com/voiper"));
+        assert!(pm(p, "https://github.com/voiper/repo/pulls"));
+        assert!(pm(p, "http://github.com/voiper?tab=repositories"));
+        assert!(pm(p, "https://github.com/voiper#readme"));
+        assert!(pm(p, "https://github.com/Voiper/Repo"));
+        assert!(!pm(p, "https://github.com/voiper-labs"));
+        assert!(!pm(p, "https://github.com/other/voiper"));
+        assert!(!pm(p, "https://gist.github.com/voiper"));
+        assert!(!pm(p, "ftp://github.com/voiper"));
+        assert!(!pm(p, "about:blank"));
+    }
+
+    #[test]
+    fn prefix_variants() {
+        // Explicit scheme.
+        assert!(pm("https://github.com/voiper/", "https://github.com/voiper/x"));
+        assert!(!pm("https://github.com/voiper/", "http://github.com/voiper/x"));
+        // Trailing "*": raw prefix.
+        assert!(pm("github.com/voi*", "https://github.com/voiper-labs/x"));
+        assert!(pm("github.co*", "https://github.community/"));
+        // Bare host: the whole site, but not look-alike hosts.
+        assert!(pm("github.com", "https://github.com/anything"));
+        assert!(!pm("github.com", "https://github.com.evil.com/"));
+        // Case, IDN and ports.
+        assert!(pm("GitHub.com/VOIPER", "https://github.com/voiper/x"));
+        assert!(pm("ñandú.es/tienda", "https://xn--and-6ma2c.es/tienda/1"));
+        assert!(pm("localhost:8080/app", "http://localhost:8080/app/x"));
+        assert!(!pm("localhost:8080/app", "http://localhost:9090/app/x"));
+        // Query prefixes.
+        assert!(pm("github.com/search?q=", "https://github.com/search?q=rust"));
+    }
+
+    #[test]
+    fn prefix_errors() {
+        assert!(PrefixPattern::parse("").is_err());
+        assert!(PrefixPattern::parse("*").is_err());
+        assert!(PrefixPattern::parse("github.com/a*b").is_err());
+        assert!(PrefixPattern::parse("https://").is_err());
+    }
+
     fn rule(kind: RuleKind, pattern: &str, entry: &str) -> RuleConfig {
         RuleConfig {
             name: None,
@@ -250,6 +369,7 @@ mod tests {
         let configs = vec![
             disabled,
             rule(RuleKind::Regex, r"^https://github\.com/voiper/", "work"),
+            rule(RuleKind::Prefix, "github.com/valenciaj", "personal-gh"),
             rule(RuleKind::Domain, "*.github.com", "personal"),
             rule(RuleKind::Domain, "*.voiper.es", "work2"),
         ];
@@ -258,6 +378,7 @@ mod tests {
         let m = |u: &str| find_match(&rules, u).map(|r| r.config.entry.clone());
         assert_eq!(m("https://GitHub.com/voiper/repo").as_deref(), Some("work"));
         assert_eq!(m("https://github.com/rust-lang").as_deref(), Some("personal"));
+        assert_eq!(m("https://github.com/valenciaj/gnome-browser-selector").as_deref(), Some("personal-gh"));
         assert_eq!(m("https://app.voiper.es/").as_deref(), Some("work2"));
         assert_eq!(m("https://example.com/"), None);
         assert_eq!(m("file:///tmp/x.html"), None);

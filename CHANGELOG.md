@@ -3,6 +3,16 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/);
 el proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.3.0] - 2026-12-02
+
+### Añadido
+
+- Reglas por prefijo de URL (`kind = "prefix"`), más sencillas que una
+  expresión regular para enrutar rutas concretas, como usuarios u
+  organizaciones de GitHub. Respetan los segmentos de la ruta
+  (`github.com/voiper` no coincide con `github.com/voiper-labs`); un `*` final
+  las convierte en prefijo literal.
+
 ## [0.2.1] - 2026-12-02
 
 ### Corregido
@@ -54,6 +64,7 @@ el proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 - `Makefile` para instalar en `~/.local` y registrar el navegador
   predeterminado.
 
+[0.3.0]: https://github.com/valenciaj/gnome-browser-selector/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/valenciaj/gnome-browser-selector/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/valenciaj/gnome-browser-selector/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/valenciaj/gnome-browser-selector/releases/tag/v0.1.0

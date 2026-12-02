@@ -41,6 +41,10 @@ remember_by_default = false
 #   "voiper.es"     solo ese host exacto
 #   "*.voiper.es"   el dominio y cualquier subdominio
 #   "dev-*.foo.com" «*» dentro de una etiqueta (no cruza puntos)
+# kind = "prefix": comienzo de la URL, sin distinguir mayúsculas.
+#   "github.com/voiper"   …/voiper y …/voiper/repo, pero no …/voiper-labs
+#   "github.com/voi*"     «*» final: prefijo literal
+#   Sin «https://» vale para http y https.
 # kind = "regex": expresión regular sobre la URL completa (sin distinguir
 #   mayúsculas; usa (?-i) para distinguirlas).
 #
@@ -50,6 +54,11 @@ remember_by_default = false
 # [[rules]]
 # pattern = "*.voiper.es"
 # entry = "google-chrome/Profile 1"
+
+# [[rules]]
+# kind = "prefix"
+# pattern = "github.com/valenciaj"
+# entry = "google-chrome/Default"
 
 # [[rules]]
 # kind = "regex"
