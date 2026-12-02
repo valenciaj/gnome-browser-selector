@@ -1,0 +1,409 @@
+//! The selector window.
+
+use std::cell::{Cell, RefCell};
+use std::collections::VecDeque;
+use std::rc::Rc;
+use std::time::Duration;
+
+use adw::prelude::*;
+use gtk::{gio, glib};
+
+use crate::browsers::{Catalog, Entry, Target};
+use crate::config::{self, APP_ID, Config, OpenIn, RuleConfig, RuleKind};
+use crate::launch::{self, LaunchOptions};
+use crate::urlutil;
+
+pub struct InitialOptions {
+    pub private: bool,
+    pub new_window: bool,
+    /// Messages to show once the window is up (config errors…).
+    pub warnings: Vec<String>,
+}
+
+/// Shows the selector for each URL in turn (an empty string means "no URL
+/// yet"). Returns when the window is closed.
+pub fn run(urls: Vec<String>, initial: InitialOptions, catalog: Catalog, config: Config) -> bool {
+    let app =
+        adw::Application::builder().application_id(APP_ID).flags(gio::ApplicationFlags::NON_UNIQUE).build();
+
+    let data = RefCell::new(Some((urls, initial, catalog, config)));
+    app.connect_activate(move |app| {
+        if let Some((urls, initial, catalog, config)) = data.borrow_mut().take() {
+            Popup::new(app, urls, initial, catalog, config);
+        }
+    });
+    app.run_with_args::<&str>(&[]);
+    true
+}
+
+struct Popup {
+    window: adw::ApplicationWindow,
+    title: adw::WindowTitle,
+    toasts: adw::ToastOverlay,
+    url_row: adw::EntryRow,
+    clean_button: gtk::Button,
+    list: gtk::ListBox,
+    private_row: adw::SwitchRow,
+    window_row: adw::SwitchRow,
+    remember_row: adw::SwitchRow,
+    entries: Vec<Entry>,
+    queue: RefCell<VecDeque<String>>,
+    total: usize,
+    position: Cell<usize>,
+    initial: InitialOptions,
+    remember_by_default: bool,
+}
+
+impl Popup {
+    fn new(
+        app: &adw::Application,
+        urls: Vec<String>,
+        initial: InitialOptions,
+        catalog: Catalog,
+        config: Config,
+    ) -> Rc<Self> {
+        let entries: Vec<Entry> = catalog.visible().cloned().collect();
+
+        let title = adw::WindowTitle::new("Abrir enlace", "");
+        let copy_button = gtk::Button::builder()
+            .icon_name("edit-copy-symbolic")
+            .tooltip_text("Copiar enlace y cerrar (Ctrl+C)")
+            .build();
+        let header = adw::HeaderBar::builder().title_widget(&title).build();
+        header.pack_end(&copy_button);
+
+        // URL.
+        let url_row = adw::EntryRow::builder().title("Enlace").build();
+        let clean_button = gtk::Button::builder()
+            .icon_name("edit-clear-all-symbolic")
+            .tooltip_text("Quitar parámetros de rastreo")
+            .valign(gtk::Align::Center)
+            .css_classes(["flat"])
+            .build();
+        url_row.add_suffix(&clean_button);
+        let url_list = boxed_list();
+        url_list.append(&url_row);
+
+        // Browsers.
+        let list = boxed_list();
+        list.set_selection_mode(gtk::SelectionMode::None);
+        for (i, e) in entries.iter().enumerate() {
+            list.append(&entry_row(i, e));
+        }
+        let scrolled = gtk::ScrolledWindow::builder()
+            .hscrollbar_policy(gtk::PolicyType::Never)
+            .propagate_natural_height(true)
+            .max_content_height(500)
+            .child(&list)
+            .build();
+
+        // Options.
+        let private_row = switch_row("Modo _privado / incógnito");
+        let window_row = switch_row("Abrir en ventana _nueva");
+        let remember_row = switch_row("_Recordar para este dominio");
+        let options = boxed_list();
+        options.append(&private_row);
+        options.append(&window_row);
+        options.append(&remember_row);
+
+        let body = gtk::Box::builder()
+            .orientation(gtk::Orientation::Vertical)
+            .spacing(12)
+            .margin_top(6)
+            .margin_bottom(12)
+            .margin_start(12)
+            .margin_end(12)
+            .build();
+        body.append(&url_list);
+        if entries.is_empty() {
+            body.append(
+                &adw::StatusPage::builder()
+                    .icon_name("web-browser-symbolic")
+                    .title("No hay navegadores")
+                    .description("No se ha encontrado ningún navegador visible. Revisa la configuración.")
+                    .build(),
+            );
+        } else {
+            body.append(&scrolled);
+        }
+        body.append(&options);
+
+        let toolbar = adw::ToolbarView::new();
+        toolbar.add_top_bar(&header);
+        toolbar.set_content(Some(&body));
+        let toasts = adw::ToastOverlay::new();
+        toasts.set_child(Some(&toolbar));
+
+        let window = adw::ApplicationWindow::builder()
+            .application(app)
+            .title("Abrir enlace")
+            .default_width(480)
+            .content(&toasts)
+            .build();
+
+        let total = urls.len();
+        let popup = Rc::new(Popup {
+            window,
+            title,
+            toasts,
+            url_row,
+            clean_button,
+            list,
+            private_row,
+            window_row,
+            remember_row,
+            entries,
+            queue: RefCell::new(urls.into()),
+            total,
+            position: Cell::new(0),
+            remember_by_default: config.general.remember_by_default,
+            initial,
+        });
+        popup.connect_signals(&copy_button);
+        for w in &popup.initial.warnings {
+            popup.toast(w);
+        }
+        popup.advance();
+        popup
+    }
+
+    fn connect_signals(self: &Rc<Self>, copy_button: &gtk::Button) {
+        let p = self.clone();
+        self.list.connect_row_activated(move |_, row| p.open(row.index() as usize));
+
+        let p = self.clone();
+        copy_button.connect_clicked(move |_| p.copy());
+
+        let p = self.clone();
+        self.clean_button.connect_clicked(move |_| {
+            let cleaned = urlutil::strip_tracking(&p.url_row.text());
+            p.url_row.set_text(&cleaned);
+        });
+
+        let p = self.clone();
+        self.url_row.connect_changed(move |_| p.url_changed());
+
+        // Enter in the URL field moves to the browser list.
+        let p = self.clone();
+        self.url_row.connect_entry_activated(move |_| {
+            if let Some(row) = p.list.row_at_index(0) {
+                row.grab_focus();
+            }
+        });
+
+        let key = gtk::EventControllerKey::new();
+        key.set_propagation_phase(gtk::PropagationPhase::Capture);
+        let p = self.clone();
+        key.connect_key_pressed(move |_, keyval, _, mods| p.key_pressed(keyval, mods));
+        self.window.add_controller(key);
+    }
+
+    fn key_pressed(&self, keyval: gtk::gdk::Key, mods: gtk::gdk::ModifierType) -> glib::Propagation {
+        use gtk::gdk::{Key, ModifierType};
+        let in_text = gtk::prelude::GtkWindowExt::focus(&self.window).is_some_and(|w| w.is::<gtk::Text>());
+        let ctrl = mods.contains(ModifierType::CONTROL_MASK);
+        let alt = mods.contains(ModifierType::ALT_MASK);
+
+        if keyval == Key::Escape {
+            self.advance();
+            return glib::Propagation::Stop;
+        }
+        if ctrl && (keyval == Key::c || keyval == Key::C) {
+            let has_selection = in_text && self.url_row.selection_bounds().is_some();
+            if !has_selection {
+                self.copy();
+                return glib::Propagation::Stop;
+            }
+        }
+        if !in_text
+            && !ctrl
+            && !alt
+            && let Some(d) = keyval.to_unicode().and_then(|c| c.to_digit(10))
+            && (1..=9).contains(&d)
+            && (d as usize) <= self.entries.len()
+        {
+            self.open(d as usize - 1);
+            return glib::Propagation::Stop;
+        }
+        glib::Propagation::Proceed
+    }
+
+    fn toast(&self, msg: &str) {
+        let t = adw::Toast::new(&glib::markup_escape_text(msg));
+        t.set_timeout(6);
+        self.toasts.add_toast(t);
+    }
+
+    /// Loads the next URL, or closes the window when there are none left.
+    fn advance(&self) {
+        let Some(url) = self.queue.borrow_mut().pop_front() else {
+            self.window.close();
+            return;
+        };
+        self.position.set(self.position.get() + 1);
+        self.url_row.set_text(&url);
+        self.url_row.remove_css_class("error");
+        self.private_row.set_active(self.initial.private);
+        self.window_row.set_active(self.initial.new_window);
+        self.remember_row.set_active(self.remember_by_default);
+        self.url_changed();
+
+        if !self.window.is_visible() {
+            self.window.present();
+        }
+        // Focus the list so that 1-9 work right away (the URL field when
+        // there is no URL yet).
+        let target: Option<gtk::Widget> = if url.is_empty() {
+            Some(self.url_row.clone().upcast())
+        } else {
+            self.list.row_at_index(0).map(|r| r.upcast())
+        };
+        gtk::prelude::GtkWindowExt::set_focus(&self.window, target.as_ref());
+    }
+
+    fn url_changed(&self) {
+        let text = self.url_row.text();
+        self.url_row.remove_css_class("error");
+        self.clean_button.set_visible(urlutil::has_tracking(&text));
+        let host = urlutil::normalize_arg(&text).ok().and_then(|u| urlutil::host_of(&u));
+        match &host {
+            Some(h) => {
+                self.remember_row.set_title(&format!("_Recordar para {h}"));
+                self.remember_row.set_visible(true);
+            }
+            None => self.remember_row.set_visible(false),
+        }
+        let mut subtitle = host.unwrap_or_default();
+        if self.total > 1 {
+            let pos = format!("{} de {}", self.position.get(), self.total);
+            subtitle = if subtitle.is_empty() { pos } else { format!("{subtitle} · {pos}") };
+        }
+        self.title.set_subtitle(&subtitle);
+    }
+
+    /// The URL in the field; `Ok(None)` when empty.
+    fn current_url(&self) -> Result<Option<String>, String> {
+        let text = self.url_row.text();
+        let text = text.trim();
+        if text.is_empty() {
+            return Ok(None);
+        }
+        urlutil::normalize_arg(text).map(Some).map_err(|e| e.to_string())
+    }
+
+    fn open(&self, index: usize) {
+        let Some(entry) = self.entries.get(index) else { return };
+        let url = match self.current_url() {
+            Ok(u) => u,
+            Err(e) => {
+                self.url_row.add_css_class("error");
+                self.toast(&e);
+                return;
+            }
+        };
+        let opts = LaunchOptions {
+            private: self.private_row.is_active(),
+            open_in: if self.window_row.is_active() { OpenIn::Window } else { OpenIn::Default },
+        };
+        let argv = match launch::build_command(entry, url.as_deref(), opts) {
+            Ok(a) => a,
+            Err(e) => {
+                self.toast(&format!("{e:#}"));
+                return;
+            }
+        };
+        let token = self.activation_token(entry);
+        if let Err(e) = launch::prepare(entry).and_then(|()| launch::spawn(&argv, token.as_deref())) {
+            self.toast(&format!("{e:#}"));
+            return;
+        }
+
+        if self.remember_row.is_visible()
+            && self.remember_row.is_active()
+            && let Some(host) = url.as_deref().and_then(urlutil::host_of)
+        {
+            let rule = RuleConfig {
+                name: None,
+                kind: RuleKind::Domain,
+                pattern: host,
+                entry: entry.id.clone(),
+                private: opts.private,
+                open_in: opts.open_in,
+                enabled: true,
+            };
+            if let Err(e) = config::append_rule(&rule) {
+                // The browser is already open; tell the user on stderr.
+                eprintln!("error: no se pudo guardar la regla: {e:#}");
+            }
+        }
+        self.advance();
+    }
+
+    /// Requests an XDG activation token so the browser window gets focus.
+    fn activation_token(&self, entry: &Entry) -> Option<String> {
+        let ctx = WidgetExt::display(&self.window).app_launch_context();
+        let info = gio_unix::DesktopAppInfo::new(&format!("{}.desktop", entry.browser.id))?;
+        ctx.startup_notify_id(Some(&info), &[]).map(|s| s.to_string())
+    }
+
+    fn copy(&self) {
+        let text = self.url_row.text();
+        if text.trim().is_empty() {
+            return;
+        }
+        WidgetExt::display(&self.window).clipboard().set_text(text.trim());
+        if self.queue.borrow().is_empty() {
+            // Give the compositor's clipboard manager a moment to take over
+            // the contents before we exit.
+            self.window.set_visible(false);
+            let window = self.window.clone();
+            glib::timeout_add_local_once(Duration::from_millis(400), move || window.close());
+        } else {
+            self.advance();
+        }
+    }
+}
+
+fn boxed_list() -> gtk::ListBox {
+    gtk::ListBox::builder().selection_mode(gtk::SelectionMode::None).css_classes(["boxed-list"]).build()
+}
+
+fn switch_row(title: &str) -> adw::SwitchRow {
+    adw::SwitchRow::builder().title(title).use_underline(true).use_markup(false).build()
+}
+
+fn entry_row(index: usize, e: &Entry) -> adw::ActionRow {
+    let mut subtitle = e.subtitle.clone().unwrap_or_default();
+    if matches!(e.target, Target::Isolated(_)) {
+        if !subtitle.is_empty() {
+            subtitle.push_str(" · ");
+        }
+        subtitle.push_str("instancia aislada");
+    }
+    let row = adw::ActionRow::builder()
+        .title(&e.label)
+        .subtitle(&subtitle)
+        .use_markup(false)
+        .activatable(true)
+        .build();
+
+    let icon = e
+        .browser
+        .icon
+        .as_deref()
+        .and_then(|s| gio::Icon::for_string(s).ok())
+        .unwrap_or_else(|| gio::ThemedIcon::new("web-browser").upcast());
+    let image = gtk::Image::from_gicon(&icon);
+    image.set_pixel_size(32);
+    row.add_prefix(&image);
+
+    if index < 9 {
+        let key = gtk::Label::builder()
+            .label((index + 1).to_string())
+            .css_classes(["dim-label", "numeric"])
+            .tooltip_text(format!("Pulsa {} para abrir", index + 1))
+            .build();
+        row.add_suffix(&key);
+    }
+    row
+}
