@@ -1,0 +1,22 @@
+title: gnome-browser-selector
+subtitle: User manual
+author: Javier Valencia
+lang: en-GB
+toc: true
+toc-title: Contents
+numbersections: true
+documentclass: article
+papersize: a4
+fontsize: 10pt
+mainfont: DejaVu Sans
+monofont: DejaVu Sans Mono
+geometry: margin=2.2cm
+colorlinks: true
+linkcolor: blue
+urlcolor: blue
+header-includes:
+  - \usepackage{fvextra}
+  - \DefineVerbatimEnvironment{Highlighting}{Verbatim}{breaklines,breakanywhere,commandchars=\\\{\}}
+  - \fvset{breaklines,breakanywhere}
+  - \usepackage{etoolbox}
+  - \AtBeginEnvironment{longtable}{\small}

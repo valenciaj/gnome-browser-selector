@@ -1,0 +1,71 @@
+# Configuración de gnome-browser-selector.
+# Ruta: ~/.config/gnome-browser-selector/config.toml
+# (gnome-browser-selector --config-path la muestra).
+# Versión en inglés: config.example.toml
+#
+# Los identificadores de entrada se obtienen con: gnome-browser-selector --list
+# Todo esto se puede editar también desde la ventana de preferencias.
+
+[general]
+# Quitar siempre los parámetros de rastreo (utm_*, fbclid, gclid…) antes de abrir.
+strip_tracking = false
+# Dejar marcada por defecto la opción «Recordar esta elección» del selector.
+remember_by_default = false
+
+# --- Entradas detectadas -----------------------------------------------------
+# Renombrar u ocultar entradas. Las que aparecen aquí se muestran primero, en
+# este orden; el resto, después.
+
+# [[entries]]
+# id = "google-chrome/Profile 1"
+# label = "Trabajo"
+
+# [[entries]]
+# id = "firefox/default"
+# hidden = true
+
+# --- Instancias propias ------------------------------------------------------
+# Un navegador con datos totalmente aislados (no comparte sesión con el resto),
+# un perfil existente con argumentos extra o un navegador con argumentos extra.
+# «browser» es el id del navegador (sin perfil).
+
+# [[instances]]
+# id = "chrome-sandbox"
+# label = "Chrome (aislado)"
+# browser = "google-chrome"
+# data_dir = "~/.local/share/gnome-browser-selector/instances/sandbox"
+# # profile = "Profile 1"          # en lugar de data_dir
+# # args = ["--disable-extensions"]
+
+# --- Reglas ------------------------------------------------------------------
+# Se evalúan en orden; gana la primera que coincide. Si ninguna coincide se
+# muestra el selector.
+#
+# kind = "domain" (por defecto): compara el host.
+#   "valenciaj.example"     solo ese host exacto
+#   "*.valenciaj.example"   el dominio y cualquier subdominio
+#   "dev-*.foo.com"         «*» dentro de una etiqueta (no cruza puntos)
+# kind = "prefix": comienzo de la URL, sin distinguir mayúsculas.
+#   "github.com/valenciaj"  …/valenciaj y …/valenciaj/repo, pero no …/valenciaj-labs
+#   "github.com/valen*"     «*» final: prefijo literal
+#   Sin «https://» vale para http y https.
+# kind = "regex": expresión regular sobre la URL completa (sin distinguir
+#   mayúsculas; usa (?-i) para distinguirlas).
+#
+# Opcionales: private = true, open_in = "tab" | "window", enabled = false,
+#             name = "texto descriptivo"
+
+# [[rules]]
+# pattern = "*.valenciaj.example"
+# entry = "google-chrome/Profile 1"
+
+# [[rules]]
+# kind = "prefix"
+# pattern = "github.com/valenciaj"
+# entry = "google-chrome/Default"
+
+# [[rules]]
+# kind = "regex"
+# pattern = '^https://github\.com/valenciaj-labs/'
+# entry = "google-chrome/Profile 1"
+# open_in = "window"

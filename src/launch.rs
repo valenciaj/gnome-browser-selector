@@ -37,7 +37,9 @@ pub fn build_command(entry: &Entry, url: Option<&str>, opts: LaunchOptions) -> R
         Target::Isolated(dir) => match family {
             Family::Chromium => extra.push(format!("--user-data-dir={}", dir.display())),
             Family::Firefox => extra.extend(["--profile".to_string(), dir.display().to_string()]),
-            Family::Other => bail!("«{}» no admite instancias aisladas", browser.name),
+            Family::Other => {
+                bail!(tr!("\"{browser}\" does not support isolated instances", browser = browser.name))
+            }
         },
     }
     extra.extend(entry.extra_args.iter().cloned());
@@ -47,7 +49,7 @@ pub fn build_command(entry: &Entry, url: Option<&str>, opts: LaunchOptions) -> R
     let mut url_flags: Vec<String> = Vec::new();
     if opts.private {
         let Some(flag) = browser.private_flag() else {
-            bail!("no sé abrir «{}» en modo privado", browser.name);
+            bail!(tr!("don't know how to open \"{browser}\" in private mode", browser = browser.name));
         };
         match family {
             Family::Firefox => url_flags.push(flag.to_string()),
@@ -62,7 +64,11 @@ pub fn build_command(entry: &Entry, url: Option<&str>, opts: LaunchOptions) -> R
         (OpenIn::Window, Family::Firefox) => url_flags.push("--new-window".into()),
         (OpenIn::Tab, Family::Firefox) => url_flags.push("--new-tab".into()),
         (_, Family::Other) => {
-            eprintln!("aviso: «{}» no admite elegir pestaña/ventana; se ignora", browser.name)
+            eprintln!(
+                "{}: {}",
+                tr!("warning"),
+                tr!("\"{browser}\" cannot choose between tab and window; ignored", browser = browser.name)
+            )
         }
     }
 
@@ -93,7 +99,7 @@ pub fn build_command(entry: &Entry, url: Option<&str>, opts: LaunchOptions) -> R
         (None, None) => {}
     }
     if argv.is_empty() {
-        bail!("línea Exec vacía para «{}»", browser.name);
+        bail!(tr!("empty Exec line for \"{browser}\"", browser = browser.name));
     }
     Ok(argv)
 }
@@ -101,7 +107,7 @@ pub fn build_command(entry: &Entry, url: Option<&str>, opts: LaunchOptions) -> R
 /// Creates the data directory of an isolated instance if needed.
 pub fn prepare(entry: &Entry) -> Result<()> {
     if let Target::Isolated(dir) = &entry.target {
-        std::fs::create_dir_all(dir).with_context(|| format!("no se pudo crear {}", dir.display()))?;
+        std::fs::create_dir_all(dir).with_context(|| tr!("could not create {path}", path = dir.display()))?;
     }
     Ok(())
 }
@@ -112,7 +118,7 @@ pub fn prepare(entry: &Entry) -> Result<()> {
 /// `activation_token` is an XDG activation token, needed on Wayland for the
 /// browser window to receive focus.
 pub fn spawn(argv: &[String], activation_token: Option<&str>) -> Result<()> {
-    let (program, args) = argv.split_first().context("orden vacía")?;
+    let (program, args) = argv.split_first().context(tr!("empty command"))?;
     let mut cmd = Command::new(program);
     cmd.args(args).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
     if let Some(token) = activation_token {
@@ -125,7 +131,7 @@ pub fn spawn(argv: &[String], activation_token: Option<&str>) -> Result<()> {
             Ok(())
         });
     }
-    let mut child = cmd.spawn().with_context(|| format!("no se pudo ejecutar «{program}»"))?;
+    let mut child = cmd.spawn().with_context(|| tr!("could not run \"{program}\"", program = program))?;
     // Reap the child when it exits so it doesn't linger as a zombie while
     // the selector window is still open.
     std::thread::spawn(move || {

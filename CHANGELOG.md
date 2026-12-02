@@ -1,77 +1,101 @@
 # Changelog
 
-Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/);
-el proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
+*[Leer en español](CHANGELOG.es.md)*
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/).
+
+## [0.5.0] - 2026-12-02
+
+### Added
+
+- The application is translated: English by default and Spanish, following the
+  desktop language (`LANGUAGE`, `LC_ALL`, `LC_MESSAGES`, `LANG`). Translations
+  are gettext catalogues in `po/`, embedded in the binary.
+- Bilingual documentation: `README.md` and `CHANGELOG.md` in English with
+  Spanish `.es.md` copies, and the example configuration in both languages.
+- User manual in English and Spanish, as Markdown and PDF (`docs/manual/`),
+  with screenshots; `make manual` builds it.
+- Reproducible screenshots with demo data (`make screenshots`).
+- `make install-desktop-shortcut`: a launcher on the desktop.
+
+### Changed
+
+- The configuration file path is shown abbreviated with `~/`.
+
+### Fixed
+
+- A session with `GDK_BACKEND` or `BROADWAY_DISPLAY` counts as a graphical
+  session.
+- The quotes around a rule pattern are translated («…» in Spanish).
 
 ## [0.4.0] - 2026-12-02
 
-### Añadido
+### Added
 
-- «Recordar» en el selector puede crear una regla de prefijo: la nueva fila
-  «Aplicar a» (`Alt+A`) ofrece el dominio o la URL hasta el primer o el segundo
-  segmento de la ruta (`github.com/voiper/…`).
+- "Remember" in the selector can create a prefix rule: the new "Apply to" row
+  (`Alt+A`) offers the domain or the URL up to the first or second path
+  segment (`github.com/valenciaj/…`).
 
 ## [0.3.0] - 2026-12-02
 
-### Añadido
+### Added
 
-- Reglas por prefijo de URL (`kind = "prefix"`), más sencillas que una
-  expresión regular para enrutar rutas concretas, como usuarios u
-  organizaciones de GitHub. Respetan los segmentos de la ruta
-  (`github.com/voiper` no coincide con `github.com/voiper-labs`); un `*` final
-  las convierte en prefijo literal.
+- URL prefix rules (`kind = "prefix"`), simpler than a regular expression to
+  route specific paths such as GitHub users or organisations. They respect
+  path segments (`github.com/valenciaj` does not match
+  `github.com/valenciaj-labs`); a trailing `*` makes them literal prefixes.
 
 ## [0.2.1] - 2026-12-02
 
-### Corregido
+### Fixed
 
-- `--set-default` y `--unset-default` (y por tanto `make install` y
-  `make uninstall`) abrían las preferencias en lugar de cambiar el navegador
-  predeterminado.
-- Se detectan los lanzadores de navegador que no declaran `MimeType` pero
-  aceptan URL, como un `.desktop` propio de «Brave (Tor)» con `--tor`.
+- `--set-default` and `--unset-default` (and therefore `make install` and
+  `make uninstall`) opened the preferences instead of changing the default
+  browser.
+- Browser launchers that declare no `MimeType` but accept URLs, such as a
+  hand-made "Brave (Tor)" `.desktop` file with `--tor`, are detected.
 
 ## [0.2.0] - 2026-12-02
 
-### Añadido
+### Added
 
-- Ventana de preferencias (`--preferences`, botón ⚙ o `Ctrl+,` en el
+- Preferences window (`--preferences`, gear button or `Ctrl+,` in the
   selector):
-  - Navegador predeterminado del sistema: usar el selector o restaurar el
-    anterior.
-  - Opciones del selector y acceso al fichero de configuración.
-  - Entradas: ordenar, renombrar y ocultar.
-  - Instancias propias: crear, editar y eliminar (con deshacer).
-  - Reglas: crear, editar, reordenar, activar y eliminar, con validación en
-    vivo, ayuda de sintaxis y prueba de URL.
-- Acciones del lanzador: «Abrir un enlace…» y «Preferencias».
+  - System default browser: use the selector or restore the previous one.
+  - Selector options and access to the configuration file.
+  - Entries: reorder, rename and hide.
+  - Custom instances: create, edit and delete (with undo).
+  - Rules: create, edit, reorder, enable and delete, with live validation,
+    syntax help and URL testing.
+- Launcher actions: "Open a Link…" and "Preferences".
 
-### Cambiado
+### Changed
 
-- Sin URL se abren las preferencias; el selector vacío pasa a `--ask`.
-- Guardar la configuración conserva los comentarios de cabecera y de
-  `[general]`.
+- Without a URL the preferences are opened; the empty selector moves to
+  `--ask`.
+- Saving the configuration keeps the comments at the top and in `[general]`.
 
 ## [0.1.0] - 2026-12-02
 
-### Añadido
+### Added
 
-- Detección de navegadores (sistema, Flatpak, Snap) y de sus perfiles:
-  Chromium y derivados vía `Local State`, Firefox y derivados vía
-  `profiles.ini`.
-- Instancias propias con directorio de datos aislado, perfil o argumentos
-  extra.
-- Reglas por dominio (con comodines) y por expresión regular; gana la primera
-  que coincide.
-- Ventana de selección con URL editable, limpieza de parámetros de rastreo,
-  atajos 1–9, Ctrl+C para copiar, Esc para cancelar, modo privado, ventana
-  nueva y «Recordar para este dominio».
+- Detection of browsers (system, Flatpak, Snap) and their profiles:
+  Chromium-based via `Local State`, Firefox-based via `profiles.ini`.
+- Custom instances with an isolated data directory, a profile or extra
+  arguments.
+- Domain rules (with wildcards) and regular expression rules; the first match
+  wins.
+- Selector window with an editable URL, tracking parameter removal, 1–9
+  shortcuts, Ctrl+C to copy, Esc to cancel, private mode, new window and
+  "Remember for this domain".
 - CLI: `--ask`, `--browser`, `--private`, `--new-window`, `--new-tab`,
-  `--dry-run`, `--list`, `--set-default`, `--unset-default` y `--config-path`.
-- Configuración TOML en `~/.config/gnome-browser-selector/config.toml`.
-- `Makefile` para instalar en `~/.local` y registrar el navegador
-  predeterminado.
+  `--dry-run`, `--list`, `--set-default`, `--unset-default` and
+  `--config-path`.
+- TOML configuration in `~/.config/gnome-browser-selector/config.toml`.
+- `Makefile` to install in `~/.local` and register the default browser.
 
+[0.5.0]: https://github.com/valenciaj/gnome-browser-selector/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/valenciaj/gnome-browser-selector/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/valenciaj/gnome-browser-selector/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/valenciaj/gnome-browser-selector/compare/v0.2.0...v0.2.1

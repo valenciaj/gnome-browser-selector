@@ -1,3 +1,7 @@
+// Declared first so that `tr!` is visible in every other module.
+#[macro_use]
+mod i18n;
+
 mod app;
 mod browsers;
 mod config;
@@ -10,67 +14,81 @@ mod urlutil;
 
 use std::process::ExitCode;
 
-use clap::Parser;
+use clap::{CommandFactory, FromArgMatches, Parser};
 
 use browsers::Catalog;
 use config::{Config, OpenIn};
 use launch::LaunchOptions;
 
-/// Elige con qué navegador, perfil o instancia se abre cada enlace.
-///
-/// Cada URL se compara con las reglas de la configuración; si ninguna
-/// coincide se muestra el selector. Sin URL se abren las preferencias
-/// (o el selector vacío con --ask).
+// Doc comments below are the English help texts and also the msgids that
+// `po/*.po` translate (see `command()`).
+
+/// Choose which browser, profile or instance opens each link.
 #[derive(Parser, Debug)]
-#[command(name = "gnome-browser-selector", version, about, long_about = None)]
+#[command(
+    name = "gnome-browser-selector",
+    version,
+    about,
+    long_about = None,
+    disable_help_flag = true,
+    disable_version_flag = true
+)]
 struct Cli {
-    /// URLs, dominios («example.com») o ficheros locales a abrir.
+    /// URLs, domains ("example.com") or local files to open
     #[arg(value_name = "URL")]
     urls: Vec<String>,
 
-    /// Mostrar siempre el selector, ignorando las reglas.
+    /// Always show the selector, ignoring the rules
     #[arg(short, long)]
     ask: bool,
 
-    /// Abrir directamente con esta entrada (ver --list), sin reglas ni selector.
+    /// Open directly with this entry (see --list), without rules or selector
     #[arg(short, long, value_name = "ID", conflicts_with = "ask")]
     browser: Option<String>,
 
-    /// Abrir en modo privado / incógnito.
+    /// Open in private / incognito mode
     #[arg(short, long)]
     private: bool,
 
-    /// Abrir en una ventana nueva.
+    /// Open in a new window
     #[arg(short = 'w', long, conflicts_with = "new_tab")]
     new_window: bool,
 
-    /// Abrir en una pestaña nueva.
+    /// Open in a new tab
     #[arg(short = 't', long)]
     new_tab: bool,
 
-    /// Mostrar qué se haría (regla aplicada y orden) sin abrir nada.
+    /// Show what would happen (matching rule and command) without opening anything
     #[arg(short = 'n', long)]
     dry_run: bool,
 
-    /// Listar navegadores, perfiles e instancias disponibles.
+    /// List the available browsers, profiles and instances
     #[arg(short, long, exclusive = true)]
     list: bool,
 
-    /// Registrar el selector como navegador predeterminado.
+    /// Make the selector the default web browser
     #[arg(long, exclusive = true)]
     set_default: bool,
 
-    /// Restaurar el navegador predeterminado anterior.
+    /// Restore the previous default web browser
     #[arg(long, exclusive = true)]
     unset_default: bool,
 
-    /// Mostrar la ruta del fichero de configuración.
+    /// Show the path of the configuration file
     #[arg(long, exclusive = true)]
     config_path: bool,
 
-    /// Abrir la ventana de preferencias.
+    /// Open the preferences window
     #[arg(long, exclusive = true)]
     preferences: bool,
+
+    /// Print help
+    #[arg(short, long, action = clap::ArgAction::Help)]
+    help: Option<bool>,
+
+    /// Print version
+    #[arg(short = 'V', long, action = clap::ArgAction::Version)]
+    version: Option<bool>,
 }
 
 /// What an invocation does, decided before touching GTK or the config.
@@ -115,18 +133,61 @@ impl Cli {
     }
 }
 
+/// The CLI definition with help texts in the user's language.
+fn command() -> clap::Command {
+    let cmd = Cli::command();
+    let about = cmd.get_about().map(|a| i18n::tr(&a.to_string()).to_string()).unwrap_or_default();
+    cmd.about(about)
+        .help_template(format!("{{about}}\n\n{} {{usage}}\n\n{{all-args}}", tr!("Usage:")))
+        .mut_args(|a| {
+            let heading = if a.is_positional() { tr!("Arguments") } else { tr!("Options") };
+            let a = a.help_heading(heading);
+            match a.get_help().map(|h| i18n::tr(&h.to_string()).to_string()) {
+                Some(help) => a.help(help),
+                None => a,
+            }
+        })
+}
+
+/// Help texts of the CLI, for the translation completeness test.
+#[cfg(test)]
+pub fn cli_help_msgids() -> Vec<String> {
+    let cmd = Cli::command();
+    cmd.get_about()
+        .map(|a| a.to_string())
+        .into_iter()
+        .chain(cmd.get_arguments().filter_map(|a| a.get_help().map(|h| h.to_string())))
+        .collect()
+}
+
+fn error(msg: impl std::fmt::Display) {
+    eprintln!("{}: {msg}", tr!("error"));
+}
+
+fn warning(msg: impl std::fmt::Display) {
+    eprintln!("{}: {msg}", tr!("warning"));
+}
+
+/// A "Label: value" line for `--dry-run`, aligned.
+fn field(label: &str, value: impl std::fmt::Display) {
+    println!("{:<10}{value}", format!("{label}:"));
+}
+
 fn main() -> ExitCode {
-    let cli = Cli::parse();
+    let cli = Cli::from_arg_matches(&command().get_matches()).unwrap_or_else(|e| e.exit());
 
     let action = cli.action();
     if action == Action::ConfigPath {
         println!("{}", config::config_path().display());
         return ExitCode::SUCCESS;
     }
-    let has_display = std::env::var_os("WAYLAND_DISPLAY").is_some() || std::env::var_os("DISPLAY").is_some();
+    // Wayland, X11, or a GDK backend chosen explicitly (e.g. Broadway).
+    let has_display = ["WAYLAND_DISPLAY", "DISPLAY", "BROADWAY_DISPLAY", "GDK_BACKEND"]
+        .iter()
+        .any(|v| std::env::var_os(v).is_some());
     if action == Action::Preferences {
         if !has_display {
-            eprintln!("error: no hay sesión gráfica para mostrar las preferencias (ver --help)");
+            error(tr!("no graphical session to show the preferences (see --help)"));
             return ExitCode::FAILURE;
         }
         app::run(app::Mode::Preferences);
@@ -134,9 +195,9 @@ fn main() -> ExitCode {
     }
     if matches!(action, Action::SetDefault | Action::UnsetDefault) {
         let result = if action == Action::SetDefault {
-            default_browser::set_default().map(|id| format!("Navegador predeterminado: {id}"))
+            default_browser::set_default().map(|id| tr!("Default browser: {id}", id = id))
         } else {
-            default_browser::unset_default().map(|id| format!("Navegador predeterminado restaurado: {id}"))
+            default_browser::unset_default().map(|id| tr!("Default browser restored: {id}", id = id))
         };
         return match result {
             Ok(msg) => {
@@ -144,7 +205,7 @@ fn main() -> ExitCode {
                 ExitCode::SUCCESS
             }
             Err(e) => {
-                eprintln!("error: {e:#}");
+                error(format!("{e:#}"));
                 ExitCode::FAILURE
             }
         };
@@ -152,7 +213,7 @@ fn main() -> ExitCode {
 
     let mut warnings = Vec::new();
     let config = Config::load().unwrap_or_else(|e| {
-        warnings.push(format!("{e:#}; se usa la configuración por defecto"));
+        warnings.push(tr!("{error}; using the default configuration", error = format!("{e:#}")));
         Config::default()
     });
     let (catalog, w) = Catalog::discover(&config, default_browser::usual_browser().as_deref());
@@ -160,7 +221,7 @@ fn main() -> ExitCode {
     let (rules, w) = rules::compile_all(&config.rules);
     warnings.extend(w);
     for w in &warnings {
-        eprintln!("aviso: {w}");
+        warning(w);
     }
 
     if action == Action::List {
@@ -178,7 +239,7 @@ fn main() -> ExitCode {
             Ok(u) if config.general.strip_tracking => Some(urlutil::strip_tracking(&u)),
             Ok(u) => Some(u),
             Err(e) => {
-                eprintln!("error: {e}");
+                error(e);
                 failed = true;
                 None
             }
@@ -189,14 +250,15 @@ fn main() -> ExitCode {
         // 1. Explicit entry from the command line.
         if let Some(id) = &cli.browser {
             let Some(entry) = catalog.find(id) else {
-                eprintln!("error: entrada «{id}» no encontrada (ver --list)");
+                error(tr!("entry \"{id}\" not found (see --list)", id = id));
                 failed = true;
                 continue;
             };
             let opts =
                 LaunchOptions { private: cli.private, open_in: cli.forced_open_in().unwrap_or_default() };
             if cli.dry_run {
-                println!("URL:    {url}\nOrigen: --browser {id}");
+                field(tr!("URL"), url);
+                field(tr!("Source"), format!("--browser {id}"));
             }
             failed |= !run(&entry, url, opts, cli.dry_run);
             continue;
@@ -208,7 +270,7 @@ fn main() -> ExitCode {
                 rules.iter().filter(|r| r.matches(url)).find_map(|r| match catalog.find(&r.config.entry) {
                     Some(e) => Some((r, e)),
                     None => {
-                        eprintln!("aviso: regla {}: la entrada no existe; se ignora", r.describe());
+                        warning(tr!("rule {rule}: the entry does not exist; ignored", rule = r.describe()));
                         None
                     }
                 });
@@ -218,7 +280,8 @@ fn main() -> ExitCode {
                     open_in: cli.forced_open_in().unwrap_or(rule.config.open_in),
                 };
                 if cli.dry_run {
-                    println!("URL:    {url}\nRegla:  {}", rule.describe());
+                    field(tr!("URL"), url);
+                    field(tr!("Rule"), rule.describe());
                 }
                 failed |= !run(&entry, url, opts, cli.dry_run);
                 continue;
@@ -227,7 +290,9 @@ fn main() -> ExitCode {
 
         // 3. Selector.
         if cli.dry_run {
-            println!("URL:    {url}\nRegla:  ninguna → se mostraría el selector\n");
+            field(tr!("URL"), url);
+            field(tr!("Rule"), tr!("none → the selector would be shown"));
+            println!();
         } else {
             pending.push(url.clone());
         }
@@ -240,9 +305,7 @@ fn main() -> ExitCode {
 
     if !pending.is_empty() {
         if !has_display {
-            eprintln!(
-                "error: no hay sesión gráfica para mostrar el selector; usa --browser ID o define una regla"
-            );
+            error(tr!("no graphical session to show the selector; use --browser ID or define a rule"));
             return ExitCode::FAILURE;
         }
         let initial = popup::InitialOptions { private: cli.private, new_window: cli.new_window, warnings };
@@ -257,12 +320,14 @@ fn run(entry: &browsers::Entry, url: &str, opts: LaunchOptions, dry_run: bool) -
     let argv = match launch::build_command(entry, Some(url), opts) {
         Ok(a) => a,
         Err(e) => {
-            eprintln!("error: {e:#}");
+            error(format!("{e:#}"));
             return false;
         }
     };
     if dry_run {
-        println!("Entrada: {} ({})\nOrden:  {}\n", entry.id, entry.label, launch::display_argv(&argv));
+        field(tr!("Entry"), format!("{} ({})", entry.id, entry.label));
+        field(tr!("Command"), launch::display_argv(&argv));
+        println!();
         return true;
     }
     // Forward the activation token we were launched with (if any) so the
@@ -271,7 +336,7 @@ fn run(entry: &browsers::Entry, url: &str, opts: LaunchOptions, dry_run: bool) -
     match launch::prepare(entry).and_then(|()| launch::spawn(&argv, token.as_deref())) {
         Ok(()) => true,
         Err(e) => {
-            eprintln!("error: {e:#}");
+            error(format!("{e:#}"));
             false
         }
     }
@@ -279,14 +344,14 @@ fn run(entry: &browsers::Entry, url: &str, opts: LaunchOptions, dry_run: bool) -
 
 fn print_list(catalog: &Catalog) {
     let width = catalog.entries.iter().map(|e| e.id.chars().count()).max().unwrap_or(2).max(2);
-    println!("{:width$}  NOMBRE", "ID");
+    println!("{:width$}  {}", "ID", tr!("NAME"));
     for e in &catalog.entries {
         let mut line = format!("{:width$}  {}", e.id, e.label);
         if let Some(sub) = &e.subtitle {
             line.push_str(&format!(" — {sub}"));
         }
         if e.hidden {
-            line.push_str("  (oculto)");
+            line.push_str(&format!("  ({})", tr!("hidden")));
         }
         println!("{line}");
     }
