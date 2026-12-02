@@ -1,0 +1,58 @@
+# Configuración de gnome-browser-selector.
+# Ruta: ~/.config/gnome-browser-selector/config.toml
+# (gnome-browser-selector --config-path la muestra).
+#
+# Los identificadores de entrada se obtienen con: gnome-browser-selector --list
+
+[general]
+# Quitar siempre los parámetros de rastreo (utm_*, fbclid, gclid…) antes de abrir.
+strip_tracking = false
+# Dejar marcada por defecto la opción «Recordar para este dominio».
+remember_by_default = false
+
+# --- Entradas detectadas -----------------------------------------------------
+# Renombrar u ocultar entradas. Las que aparecen aquí se muestran primero,
+# en este orden; el resto, después.
+
+# [[entries]]
+# id = "google-chrome/Profile 1"
+# label = "Voiper"
+
+# [[entries]]
+# id = "firefox/default"
+# hidden = true
+
+# --- Instancias propias --------------------------------------------------------
+# Un navegador con datos totalmente aislados (no comparte sesión con el resto)
+# o con argumentos extra. «browser» es el id del navegador (sin perfil).
+
+# [[instances]]
+# id = "chrome-pruebas"
+# label = "Chrome (pruebas)"
+# browser = "google-chrome"
+# data_dir = "~/.local/share/gnome-browser-selector/instances/pruebas"
+# args = ["--disable-extensions"]
+
+# --- Reglas ----------------------------------------------------------------
+# Se evalúan en orden; gana la primera que coincide. Si ninguna coincide se
+# muestra el selector.
+#
+# kind = "domain" (por defecto): compara el host.
+#   "voiper.es"     solo ese host exacto
+#   "*.voiper.es"   el dominio y cualquier subdominio
+#   "dev-*.foo.com" «*» dentro de una etiqueta (no cruza puntos)
+# kind = "regex": expresión regular sobre la URL completa (sin distinguir
+#   mayúsculas; usa (?-i) para distinguirlas).
+#
+# Opcionales: private = true, open_in = "tab" | "window", enabled = false,
+#             name = "texto descriptivo"
+
+# [[rules]]
+# pattern = "*.voiper.es"
+# entry = "google-chrome/Profile 1"
+
+# [[rules]]
+# kind = "regex"
+# pattern = '^https://github\.com/voiper/'
+# entry = "google-chrome/Profile 1"
+# open_in = "window"

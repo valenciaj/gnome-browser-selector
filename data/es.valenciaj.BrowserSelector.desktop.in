@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Application
+Name=Browser Selector
+Name[es]=Selector de navegador
+GenericName=Web Browser Selector
+GenericName[es]=Selector de navegador web
+Comment=Choose which browser, profile or instance opens each link
+Comment[es]=Elige con qué navegador, perfil o instancia se abre cada enlace
+Exec=@BINDIR@/gnome-browser-selector %U
+Icon=es.valenciaj.BrowserSelector
+Terminal=false
+StartupNotify=true
+StartupWMClass=es.valenciaj.BrowserSelector
+Categories=Network;WebBrowser;GTK;
+MimeType=x-scheme-handler/http;x-scheme-handler/https;text/html;application/xhtml+xml;
+Keywords=browser;profile;link;url;navegador;perfil;enlace;

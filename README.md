@@ -1,5 +1,224 @@
 # gnome-browser-selector
 
-Selector de navegador para GNOME: se registra como navegador predeterminado y, al abrir un enlace, permite elegir con qué navegador, perfil o instancia abrirlo.
+Selector de navegador para GNOME. Se registra como navegador predeterminado y,
+cada vez que se abre un enlace, decide con qué **navegador, perfil o instancia**
+abrirlo: automáticamente según tus reglas o, si ninguna coincide, mostrando una
+ventana para elegir.
 
-Licencia: MIT.
+Escrito en Rust con GTK 4 y libadwaita.
+
+## Características
+
+- Detecta los navegadores instalados (paquetes del sistema, Flatpak y Snap) y
+  sus **perfiles**:
+  - Chromium y derivados (Chrome, Chromium, Brave, Edge, Vivaldi, Opera), leídos
+    de `Local State`.
+  - Firefox y derivados (LibreWolf, Waterfox, Floorp, Zen), leídos de
+    `profiles.ini`.
+- **Instancias aisladas**: un navegador con su propio directorio de datos, que
+  no comparte sesión con el resto.
+- **Reglas** por dominio (con comodines) o por expresión regular, con modo
+  privado y pestaña o ventana nueva.
+- Ventana de selección:
+  - URL editable, con un botón para quitar parámetros de rastreo.
+  - Teclas **1–9** para elegir.
+  - **Ctrl+C** para copiar el enlace en lugar de abrirlo.
+  - **Esc** para cancelar.
+  - Opción **«Recordar para este dominio»**.
+- Usable desde la **línea de comandos**, directa o indirectamente (`xdg-open`,
+  `gio open`, `$BROWSER`, `sensible-browser`).
+- Cuando una regla coincide no se inicializa GTK, así que el enlace se abre al
+  instante.
+
+## Instalación
+
+Requisitos (Ubuntu/Debian):
+
+```sh
+sudo apt install build-essential libgtk-4-dev libadwaita-1-dev
+# Rust ≥ 1.88 (https://rustup.rs)
+```
+
+Compilar, instalar en `~/.local` y registrarlo como navegador predeterminado:
+
+```sh
+make install
+```
+
+El navegador que estuviera configurado como predeterminado se guarda, y
+`make uninstall` lo restaura.
+
+Otros objetivos: `make test`, `make check` (tests, rustfmt y clippy),
+`make set-default`, `make unset-default`, `make install-alternatives`.
+
+## Uso
+
+Al pulsar un enlace en cualquier aplicación aparece el selector (o se aplica una
+regla). Teclado del selector:
+
+| Tecla | Acción |
+|---|---|
+| `1`…`9` | Abrir con la entrada correspondiente |
+| Flechas + `Intro` | Navegar y abrir |
+| `Ctrl+C` | Copiar el enlace y cerrar |
+| `Esc` | Cancelar (o pasar al siguiente enlace si hay varios) |
+| `Alt+P` / `Alt+N` / `Alt+R` | Privado / ventana nueva / recordar dominio |
+| `Intro` en el campo de URL | Ir a la lista de navegadores |
+
+### Línea de comandos
+
+```text
+gnome-browser-selector [OPCIONES] [URL]...
+
+  -a, --ask            Mostrar siempre el selector, ignorando las reglas
+  -b, --browser <ID>   Abrir directamente con esta entrada (ver --list)
+  -p, --private        Modo privado / incógnito
+  -w, --new-window     Ventana nueva
+  -t, --new-tab        Pestaña nueva
+  -n, --dry-run        Mostrar qué se haría sin abrir nada
+  -l, --list           Listar navegadores, perfiles e instancias
+      --set-default    Registrarlo como navegador predeterminado
+      --unset-default  Restaurar el navegador predeterminado anterior
+      --config-path    Mostrar la ruta del fichero de configuración
+```
+
+Las URL pueden ser completas (`https://…`), dominios sueltos (`example.com`,
+que se abre con `https://`) o ficheros locales (`./index.html`). Si se pasan
+varias, cada una sigue su propio camino: regla o selector.
+
+Ejemplos:
+
+```sh
+gnome-browser-selector --list
+gnome-browser-selector --dry-run https://app.voiper.es/panel
+gnome-browser-selector -b "google-chrome/Profile 1" -w https://calendar.google.com
+gnome-browser-selector --ask https://github.com   # pregunta aunque haya regla
+```
+
+**Integración indirecta:**
+
+- **`xdg-open` / `gio open` / aplicaciones de GNOME**: funcionan en cuanto es el
+  navegador predeterminado (`make install` o `--set-default`).
+- **`$BROWSER`**: lo usan `git web--browse`, `python -m webbrowser`, `gh` y
+  otros. Añade a `~/.profile`:
+
+  ```sh
+  export BROWSER="$HOME/.local/bin/gnome-browser-selector"
+  ```
+
+- **`sensible-browser` / `x-www-browser`** (Debian/Ubuntu): `make
+  install-alternatives`. Requiere sudo y afecta a la alternativa del sistema.
+- **Sin sesión gráfica** (por ejemplo, por SSH): las reglas y `--browser`
+  funcionan; si hiciera falta el selector, se muestra un error.
+
+## Reglas de coincidencia
+
+Las reglas se definen en el fichero de configuración, en `[[rules]]`:
+
+- Se evalúan **en orden, de arriba abajo**, y gana la **primera** que coincide.
+- Las desactivadas (`enabled = false`) se saltan.
+- Si una regla apunta a una entrada que ya no existe, se ignora con un aviso y
+  se sigue con la siguiente.
+- Si ninguna coincide, aparece el selector.
+
+```toml
+[[rules]]
+kind    = "domain"                  # "domain" (por defecto) o "regex"
+pattern = "*.voiper.es"
+entry   = "google-chrome/Profile 1" # id de --list
+private = false                     # opcional: modo privado
+open_in = "default"                 # opcional: "default", "tab" o "window"
+enabled = true                      # opcional
+name    = "Trabajo"                 # opcional, descriptivo
+```
+
+### `kind = "domain"`
+
+Compara solo el **host** de la URL: no tiene en cuenta el esquema, el puerto,
+la ruta ni la query. No distingue mayúsculas, y los dominios internacionales se
+comparan en punycode (`ñandú.es` equivale a `xn--and-6ma2c.es`).
+
+| Patrón | Coincide | No coincide |
+|---|---|---|
+| `voiper.es` | `voiper.es` | `www.voiper.es`, `app.voiper.es` |
+| `*.voiper.es` | `voiper.es`, `www.voiper.es`, `a.b.voiper.es` | `notvoiper.es` |
+| `*.google.*` | `docs.google.com`, `google.es` | `google.evil.com.xx` |
+| `mail.*.com` | `mail.foo.com` | `mail.foo.bar.com` |
+| `dev-*.foo.com` | `dev-api.foo.com` | `prod-api.foo.com` |
+| `*` | cualquier host | — |
+
+- Un `*.` **al principio** significa «este dominio y cualquier subdominio».
+- Cualquier otro `*` es un comodín **dentro de una sola etiqueta**: nunca cruza
+  un punto.
+- Si pegas una URL completa como patrón (`https://app.voiper.es/x`), se queda
+  solo con el host.
+
+### `kind = "regex"`
+
+Expresión regular (sintaxis del crate
+[`regex`](https://docs.rs/regex/latest/regex/#syntax)) aplicada a la **URL
+completa**. Por defecto no distingue mayúsculas; usa `(?-i)` para que las
+distinga. Sirve para afinar por ruta:
+
+```toml
+[[rules]]
+kind = "regex"
+pattern = '^https://github\.com/voiper/'
+entry = "google-chrome/Profile 1"
+```
+
+Usa comillas simples en TOML para no tener que escapar las barras invertidas.
+
+### «Recordar para este dominio»
+
+Al abrir desde el selector con esta opción marcada, se añade **al final** de la
+lista una regla `domain` con el host exacto, con las opciones elegidas (privado,
+ventana nueva). Los comentarios y el formato del fichero se conservan. Si
+quieres que la regla cubra también los subdominios, edítala y cambia el patrón
+por `*.dominio`.
+
+Se añade al final porque, si el selector ha aparecido, ninguna regla anterior
+coincidía, así que no pisa a ninguna.
+
+Para saltarte las reglas puntualmente: `gnome-browser-selector --ask URL`.
+
+## Configuración
+
+`~/.config/gnome-browser-selector/config.toml` (ver `--config-path`). Tienes un
+ejemplo comentado en [`data/config.example.toml`](data/config.example.toml).
+Además de las reglas permite:
+
+- `[general]`: `strip_tracking` (quitar siempre el rastreo) y
+  `remember_by_default`.
+- `[[entries]]`: renombrar (`label`) u ocultar (`hidden`) entradas detectadas.
+  Las que aparecen aquí se muestran primero, en ese orden.
+- `[[instances]]`: entradas propias. Pueden tener un directorio de datos aislado
+  (`data_dir`), un perfil concreto (`profile`) y argumentos extra (`args`).
+
+### Identificadores de entrada
+
+| Tipo | Formato | Ejemplo |
+|---|---|---|
+| Navegador sin perfiles (o con uno) | `<id del .desktop>` | `brave-browser` |
+| Perfil de Chromium | `<navegador>/<carpeta del perfil>` | `google-chrome/Profile 1` |
+| Perfil de Firefox | `<navegador>/<nombre del perfil>` | `firefox/default-release` |
+| Instancia propia | el `id` que le des | `chrome-pruebas` |
+
+El id de un navegador (`google-chrome`) también vale como destino aunque tenga
+perfiles: abre el navegador sin indicar perfil.
+
+## Limitaciones
+
+- **Elegir una ventana concreta ya abierta** no es posible en Wayland desde una
+  aplicación normal. Lo que sí se puede elegir es pestaña (comportamiento por
+  defecto) o ventana nueva.
+- **No se sabe qué aplicación abrió el enlace**, así que las reglas solo pueden
+  mirar la URL.
+- La ventana del selector la coloca GNOME; Wayland no permite situarla junto al
+  puntero.
+- Las instancias aisladas de navegadores Flatpak necesitan que el directorio de
+  datos sea accesible desde el sandbox.
+
+## Licencia
+
+[MIT](LICENSE) © 2026 Javier Valencia
