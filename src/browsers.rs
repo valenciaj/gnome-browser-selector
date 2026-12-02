@@ -276,6 +276,11 @@ impl Catalog {
     }
 
     /// Discovers installed browsers through GIO and applies the config.
+    /// Discovers browsers, listing the user's usual browser first.
+    pub fn load(config: &Config) -> (Catalog, Vec<String>) {
+        Self::discover(config, crate::default_browser::usual_browser().as_deref())
+    }
+
     /// `preferred` is a desktop id (e.g. the previous default browser) to
     /// list first.
     pub fn discover(config: &Config, preferred: Option<&str>) -> (Catalog, Vec<String>) {

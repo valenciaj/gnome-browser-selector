@@ -1,9 +1,11 @@
+mod app;
 mod browsers;
 mod config;
 mod default_browser;
 mod launch;
+mod popup;
+mod prefs;
 mod rules;
-mod ui;
 mod urlutil;
 
 use std::process::ExitCode;
@@ -16,9 +18,9 @@ use launch::LaunchOptions;
 
 /// Elige con qué navegador, perfil o instancia se abre cada enlace.
 ///
-/// Sin opciones, cada URL se compara con las reglas de la configuración; si
-/// ninguna coincide se muestra el selector. Sin URL, se muestra el selector
-/// con el campo de enlace vacío.
+/// Cada URL se compara con las reglas de la configuración; si ninguna
+/// coincide se muestra el selector. Sin URL se abren las preferencias
+/// (o el selector vacío con --ask).
 #[derive(Parser, Debug)]
 #[command(name = "gnome-browser-selector", version, about, long_about = None)]
 struct Cli {
@@ -65,6 +67,10 @@ struct Cli {
     /// Mostrar la ruta del fichero de configuración.
     #[arg(long, exclusive = true)]
     config_path: bool,
+
+    /// Abrir la ventana de preferencias.
+    #[arg(long, exclusive = true)]
+    preferences: bool,
 }
 
 impl Cli {
@@ -85,6 +91,16 @@ fn main() -> ExitCode {
 
     if cli.config_path {
         println!("{}", config::config_path().display());
+        return ExitCode::SUCCESS;
+    }
+    let has_display = std::env::var_os("WAYLAND_DISPLAY").is_some() || std::env::var_os("DISPLAY").is_some();
+    // No URLs and nothing else to do (e.g. started from the app grid).
+    if cli.preferences || (cli.urls.is_empty() && !cli.ask && !cli.list && !cli.dry_run) {
+        if !has_display {
+            eprintln!("error: no hay sesión gráfica para mostrar las preferencias (ver --help)");
+            return ExitCode::FAILURE;
+        }
+        app::run(app::Mode::Preferences);
         return ExitCode::SUCCESS;
     }
     if cli.set_default || cli.unset_default {
@@ -188,22 +204,20 @@ fn main() -> ExitCode {
         }
     }
 
-    // Started without URLs (e.g. from the app grid): empty selector.
+    // `--ask` without URLs: empty selector to type or paste one.
     if cli.urls.is_empty() && !cli.dry_run {
         pending.push(String::new());
     }
 
     if !pending.is_empty() {
-        if std::env::var_os("WAYLAND_DISPLAY").is_none() && std::env::var_os("DISPLAY").is_none() {
+        if !has_display {
             eprintln!(
                 "error: no hay sesión gráfica para mostrar el selector; usa --browser ID o define una regla"
             );
             return ExitCode::FAILURE;
         }
-        let initial = ui::InitialOptions { private: cli.private, new_window: cli.new_window, warnings };
-        if !ui::run(pending, initial, catalog, config) {
-            failed = true;
-        }
+        let initial = popup::InitialOptions { private: cli.private, new_window: cli.new_window, warnings };
+        app::run(app::Mode::Selector { urls: pending, initial, catalog, config });
     }
 
     if failed { ExitCode::FAILURE } else { ExitCode::SUCCESS }
