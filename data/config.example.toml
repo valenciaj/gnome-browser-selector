@@ -1,58 +1,62 @@
-# Configuración de gnome-browser-selector.
-# Ruta: ~/.config/gnome-browser-selector/config.toml
-# (gnome-browser-selector --config-path la muestra).
+# gnome-browser-selector configuration.
+# Path: ~/.config/gnome-browser-selector/config.toml
+# (gnome-browser-selector --config-path prints it).
+# Spanish version: config.example.es.toml
 #
-# Los identificadores de entrada se obtienen con: gnome-browser-selector --list
+# Entry identifiers are listed by: gnome-browser-selector --list
+# Everything here can also be edited from the preferences window.
 
 [general]
-# Quitar siempre los parámetros de rastreo (utm_*, fbclid, gclid…) antes de abrir.
+# Always remove tracking parameters (utm_*, fbclid, gclid…) before opening.
 strip_tracking = false
-# Dejar marcada por defecto la opción «Recordar para este dominio».
+# Tick "Remember this choice" by default in the selector.
 remember_by_default = false
 
-# --- Entradas detectadas -----------------------------------------------------
-# Renombrar u ocultar entradas. Las que aparecen aquí se muestran primero,
-# en este orden; el resto, después.
+# --- Detected entries --------------------------------------------------------
+# Rename or hide entries. Entries listed here are shown first, in this order;
+# the rest come after.
 
 # [[entries]]
 # id = "google-chrome/Profile 1"
-# label = "Voiper"
+# label = "Work"
 
 # [[entries]]
 # id = "firefox/default"
 # hidden = true
 
-# --- Instancias propias --------------------------------------------------------
-# Un navegador con datos totalmente aislados (no comparte sesión con el resto)
-# o con argumentos extra. «browser» es el id del navegador (sin perfil).
+# --- Custom instances --------------------------------------------------------
+# A browser with fully isolated data (sharing no session with the rest), an
+# existing profile with extra arguments, or a browser with extra arguments.
+# "browser" is the browser id (without profile).
 
 # [[instances]]
-# id = "chrome-pruebas"
-# label = "Chrome (pruebas)"
+# id = "chrome-sandbox"
+# label = "Chrome (sandbox)"
 # browser = "google-chrome"
-# data_dir = "~/.local/share/gnome-browser-selector/instances/pruebas"
-# args = ["--disable-extensions"]
+# data_dir = "~/.local/share/gnome-browser-selector/instances/sandbox"
+# # profile = "Profile 1"          # instead of data_dir
+# # args = ["--disable-extensions"]
 
-# --- Reglas ----------------------------------------------------------------
-# Se evalúan en orden; gana la primera que coincide. Si ninguna coincide se
-# muestra el selector.
+# --- Rules -------------------------------------------------------------------
+# Evaluated in order; the first match wins. If none matches, the selector is
+# shown.
 #
-# kind = "domain" (por defecto): compara el host.
-#   "voiper.es"     solo ese host exacto
-#   "*.voiper.es"   el dominio y cualquier subdominio
-#   "dev-*.foo.com" «*» dentro de una etiqueta (no cruza puntos)
-# kind = "prefix": comienzo de la URL, sin distinguir mayúsculas.
-#   "github.com/voiper"   …/voiper y …/voiper/repo, pero no …/voiper-labs
-#   "github.com/voi*"     «*» final: prefijo literal
-#   Sin «https://» vale para http y https.
-# kind = "regex": expresión regular sobre la URL completa (sin distinguir
-#   mayúsculas; usa (?-i) para distinguirlas).
+# kind = "domain" (default): compares the host.
+#   "valenciaj.example"     only that exact host
+#   "*.valenciaj.example"   the domain and any subdomain
+#   "dev-*.foo.com"         "*" inside one label (never crosses dots)
+# kind = "prefix": start of the URL, case-insensitive.
+#   "github.com/valenciaj"  …/valenciaj and …/valenciaj/repo, not …/valenciaj-labs
+#   "github.com/valen*"     trailing "*": literal prefix
+#   Without "https://" it applies to http and https.
+# kind = "regex": regular expression over the whole URL (case-insensitive;
+#   use (?-i) to make it case-sensitive).
 #
-# Opcionales: private = true, open_in = "tab" | "window", enabled = false,
-#             name = "texto descriptivo"
+# Optional: private = true, open_in = "tab" | "window", enabled = false,
+#           name = "description"
 
 # [[rules]]
-# pattern = "*.voiper.es"
+# pattern = "*.valenciaj.example"
 # entry = "google-chrome/Profile 1"
 
 # [[rules]]
@@ -62,6 +66,6 @@ remember_by_default = false
 
 # [[rules]]
 # kind = "regex"
-# pattern = '^https://github\.com/voiper/'
+# pattern = '^https://github\.com/valenciaj-labs/'
 # entry = "google-chrome/Profile 1"
 # open_in = "window"
