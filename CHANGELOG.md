@@ -3,6 +3,14 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/);
 el proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.4.0] - 2026-12-02
+
+### Añadido
+
+- «Recordar» en el selector puede crear una regla de prefijo: la nueva fila
+  «Aplicar a» (`Alt+A`) ofrece el dominio o la URL hasta el primer o el segundo
+  segmento de la ruta (`github.com/voiper/…`).
+
 ## [0.3.0] - 2026-12-02
 
 ### Añadido
@@ -64,6 +72,7 @@ el proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 - `Makefile` para instalar en `~/.local` y registrar el navegador
   predeterminado.
 
+[0.4.0]: https://github.com/valenciaj/gnome-browser-selector/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/valenciaj/gnome-browser-selector/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/valenciaj/gnome-browser-selector/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/valenciaj/gnome-browser-selector/compare/v0.1.0...v0.2.0

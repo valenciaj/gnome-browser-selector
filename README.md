@@ -24,7 +24,8 @@ Escrito en Rust con GTK 4 y libadwaita.
   - Teclas **1–9** para elegir.
   - **Ctrl+C** para copiar el enlace en lugar de abrirlo.
   - **Esc** para cancelar.
-  - Opción **«Recordar para este dominio»**.
+  - Opción **«Recordar»** la elección para el dominio o para un prefijo de la
+    URL (por ejemplo, `github.com/voiper`).
 - **Preferencias**: ordenar, renombrar y ocultar entradas; gestionar instancias
   y reglas; probar qué regla se aplica a una URL; fijar o restaurar el
   navegador predeterminado.
@@ -65,7 +66,8 @@ regla). Teclado del selector:
 | Flechas + `Intro` | Navegar y abrir |
 | `Ctrl+C` | Copiar el enlace y cerrar |
 | `Esc` | Cancelar (o pasar al siguiente enlace si hay varios) |
-| `Alt+P` / `Alt+N` / `Alt+R` | Privado / ventana nueva / recordar dominio |
+| `Alt+P` / `Alt+N` / `Alt+R` | Privado / ventana nueva / recordar |
+| `Alt+A` | Elegir a qué se aplica lo recordado (dominio o prefijo) |
 | `Intro` en el campo de URL | Ir a la lista de navegadores |
 | `Ctrl+,` | Abrir las preferencias |
 
@@ -234,13 +236,23 @@ entry = "google-chrome/Profile 1"
 
 Usa comillas simples en TOML para no tener que escapar las barras invertidas.
 
-### «Recordar para este dominio»
+### «Recordar» en el selector
 
-Al abrir desde el selector con esta opción marcada, se añade **al final** de la
-lista una regla `domain` con el host exacto, con las opciones elegidas (privado,
-ventana nueva). Los comentarios y el formato del fichero se conservan. Si
-quieres que la regla cubra también los subdominios, edítala y cambia el patrón
-por `*.dominio`.
+Al abrir desde el selector con **«Recordar»** marcado, se añade **al final** de
+la lista una regla con las opciones elegidas (privado, ventana nueva). Los
+comentarios y el formato del fichero se conservan.
+
+Si la URL tiene ruta, la fila **«Aplicar a»** permite elegir el alcance de la
+regla. Por ejemplo, para `https://github.com/voiper/centralita/pulls`:
+
+| Opción | Regla que se crea |
+|---|---|
+| Todo github.com (por defecto) | `kind = "domain"`, `pattern = "github.com"` |
+| github.com/voiper/… | `kind = "prefix"`, `pattern = "github.com/voiper"` |
+| github.com/voiper/centralita/… | `kind = "prefix"`, `pattern = "github.com/voiper/centralita"` |
+
+Para que una regla de dominio cubra también los subdominios, edítala y cambia el
+patrón por `*.dominio`.
 
 Se añade al final porque, si el selector ha aparecido, ninguna regla anterior
 coincidía, así que no pisa a ninguna.
