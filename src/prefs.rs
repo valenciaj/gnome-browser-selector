@@ -790,6 +790,7 @@ impl Prefs {
         let mut parts = Vec::new();
         let kind = match rule.kind {
             RuleKind::Domain => "Dominio",
+            RuleKind::Prefix => "Prefijo",
             RuleKind::Regex => "Expresión regular",
         };
         let what =
@@ -990,10 +991,11 @@ impl Prefs {
             names.push(format!("⚠ {} (no encontrada)", rule.entry));
         }
 
-        let kind_row = combo_row("Tipo", &["Dominio", "Expresión regular"]);
+        let kind_row = combo_row("Tipo", &["Dominio", "Prefijo de URL", "Expresión regular"]);
         kind_row.set_selected(match rule.kind {
             RuleKind::Domain => 0,
-            RuleKind::Regex => 1,
+            RuleKind::Prefix => 1,
+            RuleKind::Regex => 2,
         });
         let pattern_row = adw::EntryRow::builder().title("Patrón").text(&rule.pattern).build();
         let entry_row = combo_row("Abrir con", &names);
@@ -1051,7 +1053,11 @@ impl Prefs {
             );
             move || RuleConfig {
                 name: Some(name_row.text().trim().to_string()).filter(|s| !s.is_empty()),
-                kind: if kind_row.selected() == 1 { RuleKind::Regex } else { RuleKind::Domain },
+                kind: match kind_row.selected() {
+                    1 => RuleKind::Prefix,
+                    2 => RuleKind::Regex,
+                    _ => RuleKind::Domain,
+                },
                 pattern: pattern_row.text().trim().to_string(),
                 entry: ids.get(entry_row.selected() as usize).cloned().unwrap_or_default(),
                 private: private_row.is_active(),
@@ -1081,6 +1087,11 @@ impl Prefs {
                         "Se compara con el dominio del enlace. «voiper.es»: solo ese dominio. \
                          «*.voiper.es»: el dominio y sus subdominios. «dev-*.foo.com»: «*» dentro \
                          de una parte del nombre, sin cruzar puntos."
+                    }
+                    RuleKind::Prefix => {
+                        "Comienzo de la URL, sin distinguir mayúsculas; sin «https://» vale para http y \
+                         https. «github.com/voiper»: esa organización y lo que cuelga de ella, pero no \
+                         «github.com/voiper-labs». Termina en «*» para un prefijo literal."
                     }
                     RuleKind::Regex => {
                         "Expresión regular sobre la URL completa, sin distinguir mayúsculas. \
