@@ -25,6 +25,9 @@ Escrito en Rust con GTK 4 y libadwaita.
   - **Ctrl+C** para copiar el enlace en lugar de abrirlo.
   - **Esc** para cancelar.
   - Opción **«Recordar para este dominio»**.
+- **Preferencias**: ordenar, renombrar y ocultar entradas; gestionar instancias
+  y reglas; probar qué regla se aplica a una URL; fijar o restaurar el
+  navegador predeterminado.
 - Usable desde la **línea de comandos**, directa o indirectamente (`xdg-open`,
   `gio open`, `$BROWSER`, `sensible-browser`).
 - Cuando una regla coincide no se inicializa GTK, así que el enlace se abre al
@@ -64,6 +67,28 @@ regla). Teclado del selector:
 | `Esc` | Cancelar (o pasar al siguiente enlace si hay varios) |
 | `Alt+P` / `Alt+N` / `Alt+R` | Privado / ventana nueva / recordar dominio |
 | `Intro` en el campo de URL | Ir a la lista de navegadores |
+| `Ctrl+,` | Abrir las preferencias |
+
+### Preferencias
+
+Se abren desde el botón ⚙ del selector, desde el icono de la aplicación (o su
+menú contextual) o con `gnome-browser-selector --preferences`. Tiene tres
+páginas:
+
+- **General**: navegador predeterminado del sistema (usar el selector o
+  restaurar el anterior), limpieza automática de rastreo, «Recordar» marcado
+  por defecto y acceso al fichero de configuración.
+- **Navegadores**: orden, nombre y visibilidad de cada entrada, e instancias
+  propias (datos aislados, perfil con argumentos o navegador con argumentos).
+- **Reglas**: lista ordenada con validación en vivo y ayuda de sintaxis. Arriba
+  hay un campo **«Probar una URL»** que indica qué regla se aplicaría y con qué
+  navegador.
+
+Los cambios se guardan al momento. Se conservan los comentarios de cabecera, los
+de `[general]` y el bloque de comentarios encima de cada lista; los comentarios
+*dentro* de entradas, instancias o reglas se pierden al guardar desde la
+ventana. Si el fichero tiene errores de sintaxis, la ventana no deja editar,
+para no sobrescribirlo.
 
 ### Línea de comandos
 
@@ -80,7 +105,12 @@ gnome-browser-selector [OPCIONES] [URL]...
       --set-default    Registrarlo como navegador predeterminado
       --unset-default  Restaurar el navegador predeterminado anterior
       --config-path    Mostrar la ruta del fichero de configuración
+      --preferences    Abrir la ventana de preferencias
 ```
+
+Sin URL (por ejemplo, al abrirlo desde el menú de aplicaciones) se muestran las
+preferencias; con `--ask` y sin URL se muestra el selector con el campo de
+enlace vacío, para pegar uno.
 
 Las URL pueden ser completas (`https://…`), dominios sueltos (`example.com`,
 que se abre con `https://`) o ficheros locales (`./index.html`). Si se pasan
@@ -184,7 +214,8 @@ Para saltarte las reglas puntualmente: `gnome-browser-selector --ask URL`.
 
 ## Configuración
 
-`~/.config/gnome-browser-selector/config.toml` (ver `--config-path`). Tienes un
+`~/.config/gnome-browser-selector/config.toml` (ver `--config-path`). Todo se
+puede editar desde las preferencias o a mano. Tienes un
 ejemplo comentado en [`data/config.example.toml`](data/config.example.toml).
 Además de las reglas permite:
 
