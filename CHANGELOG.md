@@ -1,0 +1,26 @@
+# Changelog
+
+Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/);
+el proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
+
+## [0.1.0] - 2026-12-02
+
+### Añadido
+
+- Detección de navegadores (sistema, Flatpak, Snap) y de sus perfiles:
+  Chromium y derivados vía `Local State`, Firefox y derivados vía
+  `profiles.ini`.
+- Instancias propias con directorio de datos aislado, perfil o argumentos
+  extra.
+- Reglas por dominio (con comodines) y por expresión regular; gana la primera
+  que coincide.
+- Ventana de selección con URL editable, limpieza de parámetros de rastreo,
+  atajos 1–9, Ctrl+C para copiar, Esc para cancelar, modo privado, ventana
+  nueva y «Recordar para este dominio».
+- CLI: `--ask`, `--browser`, `--private`, `--new-window`, `--new-tab`,
+  `--dry-run`, `--list`, `--set-default`, `--unset-default` y `--config-path`.
+- Configuración TOML en `~/.config/gnome-browser-selector/config.toml`.
+- `Makefile` para instalar en `~/.local` y registrar el navegador
+  predeterminado.
+
+[0.1.0]: https://github.com/valenciaj/gnome-browser-selector/releases/tag/v0.1.0
