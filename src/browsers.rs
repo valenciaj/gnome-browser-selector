@@ -339,7 +339,11 @@ impl Catalog {
 
         for inst in &config.instances {
             let Some(b) = browsers.iter().find(|b| b.id == inst.browser) else {
-                warnings.push(format!("instancia «{}»: navegador «{}» no encontrado", inst.id, inst.browser));
+                warnings.push(tr!(
+                    "instance \"{id}\": browser \"{browser}\" not found",
+                    id = inst.id,
+                    browser = inst.browser
+                ));
                 continue;
             };
             let target = match (&inst.data_dir, &inst.profile, b.family) {
@@ -347,9 +351,10 @@ impl Catalog {
                 (None, Some(p), Family::Chromium) => Target::ChromiumProfile(p.clone()),
                 (None, Some(p), Family::Firefox) => Target::FirefoxProfile(p.clone()),
                 (Some(_), _, Family::Other) | (None, Some(_), Family::Other) => {
-                    warnings.push(format!(
-                        "instancia «{}»: «{}» no admite perfiles ni datos aislados; usa «args»",
-                        inst.id, b.name
+                    warnings.push(tr!(
+                        "instance \"{id}\": \"{browser}\" supports neither profiles nor isolated data; use \"args\"",
+                        id = inst.id,
+                        browser = b.name
                     ));
                     Target::Default
                 }
@@ -378,7 +383,7 @@ impl Catalog {
                     e.hidden = ov.hidden;
                     ordered.push(e);
                 }
-                None => warnings.push(format!("entrada «{}» no encontrada (ver --list)", ov.id)),
+                None => warnings.push(tr!("entry \"{id}\" not found (see --list)", id = ov.id)),
             }
         }
         ordered.extend(entries);
@@ -721,7 +726,10 @@ mod tests {
         .unwrap();
         let profiles = chromium_profiles(&p).unwrap();
         let labels: Vec<_> = profiles.iter().map(|p| p.label.as_str()).collect();
-        assert_eq!(labels, ["Javier", "valenciaj.example (Profile 1)", "valenciaj.example (b@valenciaj.example)", "Otro"]);
+        assert_eq!(
+            labels,
+            ["Javier", "valenciaj.example (Profile 1)", "valenciaj.example (b@valenciaj.example)", "Otro"]
+        );
     }
 
     #[test]

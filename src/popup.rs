@@ -58,22 +58,22 @@ impl Popup {
 
         let prefs_button = gtk::Button::builder()
             .icon_name("emblem-system-symbolic")
-            .tooltip_text("Preferencias (Ctrl+,)")
+            .tooltip_text(tr!("Preferences (Ctrl+,)"))
             .build();
-        let title = adw::WindowTitle::new("Abrir enlace", "");
+        let title = adw::WindowTitle::new(tr!("Open Link"), "");
         let copy_button = gtk::Button::builder()
             .icon_name("edit-copy-symbolic")
-            .tooltip_text("Copiar enlace y cerrar (Ctrl+C)")
+            .tooltip_text(tr!("Copy link and close (Ctrl+C)"))
             .build();
         let header = adw::HeaderBar::builder().title_widget(&title).build();
         header.pack_start(&prefs_button);
         header.pack_end(&copy_button);
 
         // URL.
-        let url_row = adw::EntryRow::builder().title("Enlace").build();
+        let url_row = adw::EntryRow::builder().title(tr!("Link")).build();
         let clean_button = gtk::Button::builder()
             .icon_name("edit-clear-all-symbolic")
-            .tooltip_text("Quitar parámetros de rastreo")
+            .tooltip_text(tr!("Remove tracking parameters"))
             .valign(gtk::Align::Center)
             .css_classes(["flat"])
             .build();
@@ -92,11 +92,11 @@ impl Popup {
             .build();
 
         // Options.
-        let private_row = switch_row("Modo _privado / incógnito");
-        let window_row = switch_row("Abrir en ventana _nueva");
-        let remember_row = switch_row("_Recordar esta elección");
+        let private_row = switch_row(tr!("_Private / incognito mode"));
+        let window_row = switch_row(tr!("Open in a _new window"));
+        let remember_row = switch_row(tr!("_Remember this choice"));
         let scope_row =
-            adw::ComboRow::builder().title("_Aplicar a").use_underline(true).use_markup(false).build();
+            adw::ComboRow::builder().title(tr!("_Apply to")).use_underline(true).use_markup(false).build();
         let options = boxed_list();
         options.append(&private_row);
         options.append(&window_row);
@@ -113,8 +113,8 @@ impl Popup {
             .build();
         let empty_page = adw::StatusPage::builder()
             .icon_name("web-browser-symbolic")
-            .title("No hay navegadores")
-            .description("No se ha encontrado ningún navegador visible. Revisa las preferencias.")
+            .title(tr!("No Browsers"))
+            .description(tr!("No visible browser was found. Check the preferences."))
             .build();
         body.append(&url_list);
         body.append(&empty_page);
@@ -129,7 +129,7 @@ impl Popup {
 
         let window = adw::ApplicationWindow::builder()
             .application(app)
-            .title("Abrir enlace")
+            .title(tr!("Open Link"))
             .default_width(480)
             .content(&toasts)
             .build();
@@ -318,7 +318,7 @@ impl Popup {
         self.update_remember_options(url.as_deref().map(rules::remember_options).unwrap_or_default());
         let mut subtitle = host.unwrap_or_default();
         if self.total > 1 {
-            let pos = format!("{} de {}", self.position.get(), self.total);
+            let pos = tr!("{n} of {total}", n = self.position.get(), total = self.total);
             subtitle = if subtitle.is_empty() { pos } else { format!("{subtitle} · {pos}") };
         }
         self.title.set_subtitle(&subtitle);
@@ -330,7 +330,7 @@ impl Popup {
                 .iter()
                 .map(|(kind, pattern)| match kind {
                     RuleKind::Prefix => format!("{pattern}/…"),
-                    _ => format!("Todo {pattern}"),
+                    _ => tr!("All of {domain}", domain = pattern),
                 })
                 .collect();
             let labels: Vec<&str> = labels.iter().map(String::as_str).collect();
@@ -346,11 +346,11 @@ impl Popup {
         match options.as_slice() {
             [] => self.remember_row.set_visible(false),
             [(_, host)] => {
-                self.remember_row.set_title(&format!("_Recordar para {host}"));
+                self.remember_row.set_title(&tr!("_Remember for {host}", host = host));
                 self.remember_row.set_visible(true);
             }
             _ => {
-                self.remember_row.set_title("_Recordar esta elección");
+                self.remember_row.set_title(tr!("_Remember this choice"));
                 self.remember_row.set_visible(true);
             }
         }
@@ -425,7 +425,11 @@ impl Popup {
             };
             if let Err(e) = config::append_rule(&rule) {
                 // The browser is already open; tell the user on stderr.
-                eprintln!("error: no se pudo guardar la regla: {e:#}");
+                eprintln!(
+                    "{}: {}",
+                    tr!("error"),
+                    tr!("could not save the rule: {error}", error = format!("{e:#}"))
+                );
             }
         }
         self.advance();
@@ -470,7 +474,7 @@ fn entry_row(index: usize, e: &Entry) -> adw::ActionRow {
         if !subtitle.is_empty() {
             subtitle.push_str(" · ");
         }
-        subtitle.push_str("instancia aislada");
+        subtitle.push_str(tr!("isolated instance"));
     }
     let row = adw::ActionRow::builder()
         .title(&e.label)
@@ -493,7 +497,7 @@ fn entry_row(index: usize, e: &Entry) -> adw::ActionRow {
         let key = gtk::Label::builder()
             .label((index + 1).to_string())
             .css_classes(["dim-label", "numeric"])
-            .tooltip_text(format!("Pulsa {} para abrir", index + 1))
+            .tooltip_text(tr!("Press {key} to open", key = index + 1))
             .build();
         row.add_suffix(&key);
     }

@@ -34,7 +34,7 @@ impl Rule {
                 RegexBuilder::new(&config.pattern)
                     .case_insensitive(true)
                     .build()
-                    .map_err(|e| format!("expresión regular no válida: {e}"))?,
+                    .map_err(|e| tr!("invalid regular expression: {error}", error = e))?,
             ),
         };
         Ok(Rule { index, config, matcher })
@@ -57,14 +57,14 @@ impl Rule {
             RuleKind::Prefix => "prefix",
             RuleKind::Regex => "regex",
         };
-        let mut s = format!("#{} {} «{}» → {}", self.index, kind, self.config.pattern, self.config.entry);
+        let mut s = format!("#{} {} \"{}\" → {}", self.index, kind, self.config.pattern, self.config.entry);
         if self.config.private {
-            s.push_str(" [privado]");
+            s.push_str(&format!(" [{}]", tr!("private")));
         }
         match self.config.open_in {
             OpenIn::Default => {}
-            OpenIn::Tab => s.push_str(" [pestaña]"),
-            OpenIn::Window => s.push_str(" [ventana]"),
+            OpenIn::Tab => s.push_str(&format!(" [{}]", tr!("tab"))),
+            OpenIn::Window => s.push_str(&format!(" [{}]", tr!("window"))),
         }
         s
     }
@@ -78,7 +78,12 @@ pub fn compile_all(configs: &[RuleConfig]) -> (Vec<Rule>, Vec<String>) {
     for (i, c) in configs.iter().enumerate() {
         match Rule::compile(i + 1, c.clone()) {
             Ok(r) => ok.push(r),
-            Err(e) => errors.push(format!("regla #{} («{}»): {e}", i + 1, c.pattern)),
+            Err(e) => errors.push(tr!(
+                "rule #{n} (\"{pattern}\"): {error}",
+                n = i + 1,
+                pattern = c.pattern,
+                error = e
+            )),
         }
     }
     (ok, errors)
@@ -113,7 +118,7 @@ impl DomainPattern {
         }
         let p = p.trim_end_matches('.');
         if p.is_empty() {
-            return Err("patrón de dominio vacío".into());
+            return Err(tr!("empty domain pattern").into());
         }
         if p == "*" {
             return Ok(DomainPattern { any_host: true, include_subdomains: true, labels: vec![] });
@@ -125,13 +130,13 @@ impl DomainPattern {
         let mut labels = Vec::new();
         for label in rest.split('.') {
             if label.is_empty() {
-                return Err(format!("patrón de dominio no válido: «{pattern}»"));
+                return Err(tr!("invalid domain pattern: \"{pattern}\"", pattern = pattern));
             }
             if label.contains('*') {
                 labels.push(label.to_string());
             } else {
                 let ascii = idna::domain_to_ascii(label)
-                    .map_err(|_| format!("etiqueta de dominio no válida: «{label}»"))?;
+                    .map_err(|_| tr!("invalid domain label: \"{label}\"", label = label))?;
                 labels.push(ascii);
             }
         }
@@ -174,23 +179,23 @@ impl PrefixPattern {
         let partial = p.ends_with('*');
         let p = p.trim_end_matches('*');
         if p.is_empty() {
-            return Err("prefijo vacío".into());
+            return Err(tr!("empty prefix").into());
         }
         if p.contains('*') {
-            return Err("en un prefijo, «*» solo se admite al final".into());
+            return Err(tr!("in a prefix, \"*\" is only allowed at the end").into());
         }
         let (scheme, body) = match p.split_once("://") {
             Some((s, b)) => (Some(s.to_ascii_lowercase()), b),
             None => (None, p),
         };
         if body.is_empty() {
-            return Err("falta el dominio en el prefijo".into());
+            return Err(tr!("the prefix has no domain").into());
         }
         let parse_scheme = scheme.as_deref().unwrap_or("https");
-        let url =
-            Url::parse(&format!("{parse_scheme}://{body}")).map_err(|e| format!("prefijo no válido: {e}"))?;
+        let url = Url::parse(&format!("{parse_scheme}://{body}"))
+            .map_err(|e| tr!("invalid prefix: {error}", error = e))?;
         if url.host_str().is_none_or(str::is_empty) {
-            return Err("falta el dominio en el prefijo".into());
+            return Err(tr!("the prefix has no domain").into());
         }
         let normalized = url.as_str();
         let mut rest = normalized[normalized.find("://").map_or(0, |i| i + 3)..].to_lowercase();

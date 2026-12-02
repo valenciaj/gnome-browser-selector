@@ -140,9 +140,9 @@ impl Config {
     /// Loads the configuration; a missing file yields the default config.
     pub fn load_from(path: &Path) -> Result<Self> {
         match std::fs::read_to_string(path) {
-            Ok(s) => toml::from_str(&s).with_context(|| format!("error en {}", path.display())),
+            Ok(s) => toml::from_str(&s).with_context(|| tr!("error in {path}", path = path.display())),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Config::default()),
-            Err(e) => Err(e).with_context(|| format!("no se pudo leer {}", path.display())),
+            Err(e) => Err(e).with_context(|| tr!("could not read {path}", path = path.display())),
         }
     }
 
@@ -157,16 +157,17 @@ pub fn append_rule_to(path: &Path, rule: &RuleConfig) -> Result<()> {
     let text = match std::fs::read_to_string(path) {
         Ok(s) => s,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => String::new(),
-        Err(e) => return Err(e).with_context(|| format!("no se pudo leer {}", path.display())),
+        Err(e) => return Err(e).with_context(|| tr!("could not read {path}", path = path.display())),
     };
     let mut doc: toml_edit::DocumentMut =
-        text.parse().with_context(|| format!("error en {}", path.display()))?;
+        text.parse().with_context(|| tr!("error in {path}", path = path.display()))?;
 
     let serialized: toml_edit::DocumentMut = toml::to_string(rule)?.parse()?;
     let table = serialized.as_table().clone();
 
     let rules = doc.entry("rules").or_insert_with(|| toml_edit::Item::ArrayOfTables(Default::default()));
-    let rules = rules.as_array_of_tables_mut().context("«rules» debe ser una lista de tablas ([[rules]])")?;
+    let rules =
+        rules.as_array_of_tables_mut().context(tr!("\"rules\" must be an array of tables ([[rules]])"))?;
     rules.push(table);
 
     if let Some(dir) = path.parent() {
@@ -183,7 +184,7 @@ pub fn save_to(path: &Path, config: &Config) -> Result<()> {
     let text = match std::fs::read_to_string(path) {
         Ok(s) => s,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => String::new(),
-        Err(e) => return Err(e).with_context(|| format!("no se pudo leer {}", path.display())),
+        Err(e) => return Err(e).with_context(|| tr!("could not read {path}", path = path.display())),
     };
     let mut doc: toml_edit::DocumentMut = text.parse().unwrap_or_default();
     let fresh: toml_edit::DocumentMut = toml::to_string(config)?.parse()?;

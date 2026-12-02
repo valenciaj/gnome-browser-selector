@@ -16,9 +16,6 @@ use crate::default_browser;
 use crate::rules::{self, Rule};
 use crate::urlutil;
 
-const EXAMPLE_URL: &str =
-    "https://github.com/valenciaj/gnome-browser-selector/blob/main/data/config.example.toml";
-
 /// Which control of a list row should get the focus back after the list is
 /// rebuilt.
 #[derive(Clone, Copy, PartialEq)]
@@ -100,15 +97,15 @@ impl Prefs {
             Err(e) => (Config::default(), Some(format!("{e:#}"))),
         };
 
-        let dialog = adw::PreferencesDialog::builder().title("Preferencias").search_enabled(true).build();
+        let dialog = adw::PreferencesDialog::builder().title(tr!("Preferences")).search_enabled(true).build();
 
         // --- General -------------------------------------------------------
-        let general = page("general", "General", "emblem-system-symbolic");
+        let general = page("general", tr!("General"), "emblem-system-symbolic");
 
         if let Some(err) = &load_error {
-            let g = group("No se puede editar la configuración", None);
+            let g = group(tr!("The Configuration Cannot Be Edited"), None);
             let row = adw::ActionRow::builder()
-                .title("El fichero tiene errores; corrígelo a mano y vuelve a abrir las preferencias")
+                .title(tr!("The file has errors; fix it by hand and reopen the preferences"))
                 .subtitle(err)
                 .use_markup(false)
                 .subtitle_selectable(true)
@@ -118,21 +115,21 @@ impl Prefs {
             general.add(&g);
         }
 
-        let g = group("Navegador predeterminado", None);
+        let g = group(tr!("Default Browser"), None);
         let default_button = gtk::Button::builder().valign(gtk::Align::Center).build();
-        let default_row = adw::ActionRow::builder().title("Navegador predeterminado del sistema").build();
+        let default_row = adw::ActionRow::builder().title(tr!("System default web browser")).build();
         default_row.add_suffix(&default_button);
         g.add(&default_row);
         general.add(&g);
 
-        let g = group("Selector", None);
+        let g = group(tr!("Selector"), None);
         let strip_row = adw::SwitchRow::builder()
-            .title("Quitar siempre los parámetros de rastreo")
-            .subtitle("utm_*, fbclid, gclid… se eliminan antes de aplicar las reglas y abrir")
+            .title(tr!("Always remove tracking parameters"))
+            .subtitle(tr!("utm_*, fbclid, gclid… are removed before applying the rules and opening"))
             .active(config.general.strip_tracking)
             .build();
         let remember_row = adw::SwitchRow::builder()
-            .title("Marcar «Recordar para este dominio» por defecto")
+            .title(tr!("Tick \"Remember this choice\" by default"))
             .active(config.general.remember_by_default)
             .build();
         g.add(&strip_row);
@@ -140,13 +137,11 @@ impl Prefs {
         general.add(&g);
 
         let g = group(
-            "Fichero de configuración",
-            Some(
-                "Los cambios hechos aquí se guardan al momento. Los comentarios dentro de entradas, \
-                 instancias y reglas no se conservan al guardar desde aquí.",
-            ),
+            tr!("Configuration File"),
+            Some(tr!("Changes made here are saved immediately. Comments inside entries, instances and \
+                 rules are not kept when saving from here.")),
         );
-        let open_button = gtk::Button::builder().label("Abrir").valign(gtk::Align::Center).build();
+        let open_button = gtk::Button::builder().label(tr!("Open")).valign(gtk::Align::Center).build();
         let file_row = adw::ActionRow::builder()
             .title(path.display().to_string())
             .use_markup(false)
@@ -157,17 +152,15 @@ impl Prefs {
         general.add(&g);
 
         // --- Browsers --------------------------------------------------------
-        let browsers_page = page("browsers", "Navegadores", "web-browser-symbolic");
+        let browsers_page = page("browsers", tr!("Browsers"), "web-browser-symbolic");
         let entries_group = group(
-            "Navegadores y perfiles",
-            Some(
-                "Orden y nombres en el selector. Las entradas ocultas no aparecen en el selector, \
-                 pero las reglas pueden seguir usándolas. Pulsa una fila para cambiarle el nombre.",
-            ),
+            tr!("Browsers and Profiles"),
+            Some(tr!("Order and names in the selector. Hidden entries are not shown in the selector, \
+                 but rules can still use them. Click a row to rename it.")),
         );
         let reset_button = gtk::Button::builder()
-            .label("Restablecer")
-            .tooltip_text("Orden, nombres y visibilidad originales")
+            .label(tr!("Reset"))
+            .tooltip_text(tr!("Original order, names and visibility"))
             .valign(gtk::Align::Center)
             .css_classes(["flat"])
             .build();
@@ -175,20 +168,18 @@ impl Prefs {
         browsers_page.add(&entries_group);
 
         let instances_group = group(
-            "Instancias propias",
-            Some(
-                "Un navegador con sus propios datos (no comparte sesión, cookies ni extensiones con \
-                 el resto), o un perfil con argumentos extra.",
-            ),
+            tr!("Custom Instances"),
+            Some(tr!("A browser with its own data (sharing no session, cookies or extensions with the \
+                 rest), or a profile with extra arguments.")),
         );
-        let add_instance = add_button("Añadir instancia");
+        let add_instance = add_button(tr!("Add instance"));
         instances_group.set_header_suffix(Some(&add_instance));
-        let instances_placeholder = placeholder("No hay instancias propias");
+        let instances_placeholder = placeholder(tr!("No custom instances"));
         browsers_page.add(&instances_group);
 
         // --- Rules -----------------------------------------------------------
-        let rules_page = page("rules", "Reglas", "view-list-symbolic");
-        let g = group("Probar una URL", Some("Comprueba qué regla se aplicaría a un enlace."));
+        let rules_page = page("rules", tr!("Rules"), "view-list-symbolic");
+        let g = group(tr!("Test a URL"), Some(tr!("Check which rule would apply to a link.")));
         let test_row = adw::EntryRow::builder().title("URL").build();
         let test_result = adw::ActionRow::builder().use_markup(false).build();
         g.add(&test_row);
@@ -196,16 +187,14 @@ impl Prefs {
         rules_page.add(&g);
 
         let rules_group = group(
-            "Reglas",
-            Some(
-                "Se evalúan de arriba abajo y gana la primera que coincide. Si ninguna coincide, \
-                 se muestra el selector.",
-            ),
+            tr!("Rules"),
+            Some(tr!("Evaluated from top to bottom; the first match wins. If none matches, the selector \
+                 is shown.")),
         );
-        let add_rule = add_button("Añadir regla");
+        let add_rule = add_button(tr!("Add rule"));
         rules_group.set_header_suffix(Some(&add_rule));
         let rules_placeholder =
-            placeholder("No hay reglas. Añade una o marca «Recordar para este dominio» en el selector.");
+            placeholder(tr!("No rules yet. Add one, or tick \"Remember this choice\" in the selector."));
         rules_page.add(&rules_group);
 
         dialog.add(&general);
@@ -274,7 +263,7 @@ impl Prefs {
     fn toast_with_undo(self: &Rc<Self>, msg: &str, undo: impl Fn(&mut Config) + 'static) {
         let toast = adw::Toast::builder()
             .title(glib::markup_escape_text(msg))
-            .button_label("Deshacer")
+            .button_label(tr!("Undo"))
             .timeout(8)
             .build();
         let p = self.clone();
@@ -303,12 +292,12 @@ impl Prefs {
         rule_focus: Option<(usize, Control)>,
     ) {
         if self.load_error.is_some() {
-            self.toast("El fichero de configuración tiene errores; corrígelo antes de editar");
+            self.toast(tr!("The configuration file has errors; fix it before editing"));
             return;
         }
         change(&mut self.config.borrow_mut());
         if let Err(e) = config::save_to(&self.path, &self.config.borrow()) {
-            self.toast(&format!("No se pudo guardar: {e:#}"));
+            self.toast(&tr!("Could not save: {error}", error = format!("{e:#}")));
         }
         // Rebuild outside the signal handler that triggered the change.
         let p = self.clone();
@@ -326,16 +315,16 @@ impl Prefs {
         let button = &self.default_button;
         button.remove_css_class("suggested-action");
         if default_browser::is_default() {
-            self.default_row.set_subtitle("Este selector");
+            self.default_row.set_subtitle(tr!("This selector"));
             let prev = default_browser::previous_default();
             button.set_visible(prev.is_some());
-            button.set_label("Restaurar el anterior");
+            button.set_label(tr!("Restore the previous one"));
             button.set_tooltip_text(prev.map(|p| app_name(&p)).as_deref());
         } else {
             let current = default_browser::current_default().map(|id| app_name(&id));
-            self.default_row.set_subtitle(current.as_deref().unwrap_or("Ninguno"));
+            self.default_row.set_subtitle(current.as_deref().unwrap_or(tr!("None")));
             button.set_visible(true);
-            button.set_label("Usar el selector");
+            button.set_label(tr!("Use the selector"));
             button.set_tooltip_text(None);
             button.add_css_class("suggested-action");
         }
@@ -355,15 +344,19 @@ impl Prefs {
 
     fn open_file(&self) {
         if !self.path.exists() {
-            let header =
-                format!("# Configuración de gnome-browser-selector.\n# Ejemplo comentado: {EXAMPLE_URL}\n");
+            let header = tr!(
+                "# gnome-browser-selector configuration.\n# Commented example: {url}\n",
+                url = tr!(
+                    "https://github.com/valenciaj/gnome-browser-selector/blob/main/data/config.example.toml"
+                )
+            );
             let created = self
                 .path
                 .parent()
                 .map_or(Ok(()), std::fs::create_dir_all)
                 .and_then(|()| std::fs::write(&self.path, header));
             if let Err(e) = created {
-                self.toast(&format!("No se pudo crear el fichero: {e}"));
+                self.toast(&tr!("Could not create the file: {error}", error = e));
                 return;
             }
         }
@@ -371,7 +364,11 @@ impl Prefs {
         let parent = self.dialog.root().and_downcast::<gtk::Window>();
         launcher.launch(parent.as_ref(), gio::Cancellable::NONE, |res| {
             if let Err(e) = res {
-                eprintln!("error: no se pudo abrir la configuración: {e}");
+                eprintln!(
+                    "{}: {}",
+                    tr!("error"),
+                    tr!("could not open the configuration: {error}", error = e)
+                );
             }
         });
     }
@@ -400,7 +397,7 @@ impl Prefs {
             let switch = gtk::Switch::builder()
                 .active(!e.hidden)
                 .valign(gtk::Align::Center)
-                .tooltip_text("Mostrar en el selector")
+                .tooltip_text(tr!("Show in the selector"))
                 .build();
             let (up, down) = move_buttons(i, n);
             row.add_suffix(&switch);
@@ -482,9 +479,12 @@ impl Prefs {
         let default = self.default_labels.borrow().get(&id).cloned().unwrap_or_else(|| label.clone());
 
         let entry = gtk::Entry::builder().text(&label).activates_default(true).build();
-        let alert =
-            adw::AlertDialog::builder().heading("Cambiar nombre").body(&id).extra_child(&entry).build();
-        alert.add_responses(&[("cancel", "_Cancelar"), ("reset", "_Original"), ("save", "_Guardar")]);
+        let alert = adw::AlertDialog::builder().heading(tr!("Rename")).body(&id).extra_child(&entry).build();
+        alert.add_responses(&[
+            ("cancel", tr!("_Cancel")),
+            ("reset", tr!("_Original")),
+            ("save", tr!("_Save")),
+        ]);
         alert.set_response_appearance("save", adw::ResponseAppearance::Suggested);
         alert.set_default_response(Some("save"));
         alert.set_close_response("cancel");
@@ -511,7 +511,7 @@ impl Prefs {
             return;
         }
         self.update(|c| c.entries.clear());
-        self.toast_with_undo("Orden y nombres restablecidos", move |c| c.entries = old.clone());
+        self.toast_with_undo(tr!("Order and names reset"), move |c| c.entries = old.clone());
     }
 
     // --- Instances ---------------------------------------------------------
@@ -533,13 +533,13 @@ impl Prefs {
             let browser = catalog.browsers.iter().find(|b| b.id == inst.browser);
             let mut parts = vec![match browser {
                 Some(b) => b.name.clone(),
-                None => format!("⚠ navegador «{}» no encontrado", inst.browser),
+                None => tr!("⚠ browser \"{browser}\" not found", browser = inst.browser),
             }];
             if let Some(d) = &inst.data_dir {
-                parts.push(format!("datos: {d}"));
+                parts.push(tr!("data: {dir}", dir = d));
             }
             if let Some(p) = &inst.profile {
-                parts.push(format!("perfil: {p}"));
+                parts.push(tr!("profile: {profile}", profile = p));
             }
             if !inst.args.is_empty() {
                 parts.push(join_args(&inst.args));
@@ -572,9 +572,9 @@ impl Prefs {
         self.update(|c| {
             c.instances.remove(i);
         });
-        let mut msg = format!("Instancia «{}» eliminada", inst.label);
+        let mut msg = tr!("Instance \"{name}\" deleted", name = inst.label);
         if used > 0 {
-            msg.push_str(&format!(" ({used} regla(s) apuntaban a ella)"));
+            msg.push_str(&tr!(" (rules pointing to it: {n})", n = used));
         }
         self.toast_with_undo(&msg, move |c| {
             let at = i.min(c.instances.len());
@@ -586,7 +586,7 @@ impl Prefs {
         let existing = index.and_then(|i| self.config.borrow().instances.get(i).cloned());
         let catalog = self.catalog.borrow();
 
-        let label_row = adw::EntryRow::builder().title("Nombre").build();
+        let label_row = adw::EntryRow::builder().title(tr!("Name")).build();
         // Browsers (plus the configured one if it's missing).
         let mut browser_ids: Vec<String> = catalog.browsers.iter().map(|b| b.id.clone()).collect();
         let mut browser_names: Vec<String> = catalog.browsers.iter().map(|b| b.name.clone()).collect();
@@ -594,20 +594,20 @@ impl Prefs {
             && !browser_ids.contains(&e.browser)
         {
             browser_ids.push(e.browser.clone());
-            browser_names.push(format!("⚠ {} (no encontrado)", e.browser));
+            browser_names.push(tr!("⚠ {id} (not found)", id = e.browser));
         }
-        let browser_row = combo_row("Navegador", &browser_names);
+        let browser_row = combo_row(tr!("Browser"), &browser_names);
         let mode_row = combo_row(
-            "Tipo",
-            &["Datos aislados", "Perfil existente con argumentos", "Navegador con argumentos"],
+            tr!("Type"),
+            &[tr!("Isolated data"), tr!("Existing profile with arguments"), tr!("Browser with arguments")],
         );
-        let dir_row = adw::EntryRow::builder().title("Directorio de datos").build();
+        let dir_row = adw::EntryRow::builder().title(tr!("Data directory")).build();
         let pick = icon_button("folder-open-symbolic", "Elegir carpeta");
         dir_row.add_suffix(&pick);
         let profile_row =
-            adw::EntryRow::builder().title("Perfil (carpeta en Chromium, nombre en Firefox)").build();
-        let args_row = adw::EntryRow::builder().title("Argumentos extra").build();
-        let id_row = adw::ActionRow::builder().title("Identificador").use_markup(false).build();
+            adw::EntryRow::builder().title(tr!("Profile (folder in Chromium, name in Firefox)")).build();
+        let args_row = adw::EntryRow::builder().title(tr!("Extra arguments")).build();
+        let id_row = adw::ActionRow::builder().title(tr!("Identifier")).use_markup(false).build();
         id_row.add_css_class("property");
         let error_row = adw::ActionRow::builder().use_markup(false).css_classes(["error"]).build();
 
@@ -645,10 +645,8 @@ impl Prefs {
         }
         let g2 = group(
             "",
-            Some(
-                "Los directorios de datos vacíos se crean al abrir el primer enlace. Los argumentos \
-                 usan la sintaxis de la shell.",
-            ),
+            Some(tr!("Empty data directories are created when the first link is opened. Arguments use \
+                 shell syntax.")),
         );
         for w in [dir_row.upcast_ref::<gtk::Widget>(), profile_row.upcast_ref(), args_row.upcast_ref()] {
             g2.add(w);
@@ -660,7 +658,7 @@ impl Prefs {
         content.add(&g);
         content.add(&g2);
         content.add(&g3);
-        let title = if existing.is_some() { "Editar instancia" } else { "Nueva instancia" };
+        let title = if existing.is_some() { tr!("Edit Instance") } else { tr!("New Instance") };
         let (dialog, save) = form_dialog(title, &content);
 
         let existing_id = existing.as_ref().map(|e| e.id.clone());
@@ -680,7 +678,7 @@ impl Prefs {
             move || -> Result<InstanceConfig, String> {
                 let label = label_row.text().trim().to_string();
                 if label.is_empty() {
-                    return Err("Escribe un nombre".into());
+                    return Err(tr!("Enter a name").into());
                 }
                 let id = existing_id.clone().unwrap_or_else(|| unique_id(&slug(&label), &used_ids));
                 let browser = browsers.get(browser_row.selected() as usize).cloned().unwrap_or_default();
@@ -699,16 +697,18 @@ impl Prefs {
                     1 => {
                         let pr = profile_row.text().trim().to_string();
                         if pr.is_empty() {
-                            return Err("Indica el perfil".into());
+                            return Err(tr!("Enter the profile").into());
                         }
                         profile = Some(pr);
                     }
                     _ => {}
                 }
                 if family == Some(Family::Other) && (data_dir.is_some() || profile.is_some()) {
-                    return Err("Este navegador no admite perfiles ni datos aislados; usa «Navegador con \
-                                argumentos»"
-                        .into());
+                    return Err(tr!(
+                        "This browser supports neither profiles nor isolated data; use \"Browser with \
+                         arguments\""
+                    )
+                    .into());
                 }
                 Ok(InstanceConfig { id, label, browser, data_dir, profile, args })
             }
@@ -757,7 +757,7 @@ impl Prefs {
         let dr = dir_row.clone();
         pick.connect_clicked(move |_| {
             let window = parent.root().and_downcast::<gtk::Window>();
-            let chooser = gtk::FileDialog::builder().title("Directorio de datos").modal(true).build();
+            let chooser = gtk::FileDialog::builder().title(tr!("Data directory")).modal(true).build();
             let dr = dr.clone();
             chooser.select_folder(window.as_ref(), gio::Cancellable::NONE, move |res| {
                 if let Ok(path) = res.map(|f| f.path()) {
@@ -789,23 +789,23 @@ impl Prefs {
     fn describe_rule(&self, rule: &RuleConfig) -> String {
         let mut parts = Vec::new();
         let kind = match rule.kind {
-            RuleKind::Domain => "Dominio",
-            RuleKind::Prefix => "Prefijo",
-            RuleKind::Regex => "Expresión regular",
+            RuleKind::Domain => tr!("Domain"),
+            RuleKind::Prefix => tr!("Prefix"),
+            RuleKind::Regex => tr!("Regular expression"),
         };
         let what =
-            if rule.name.is_some() { format!("{kind} «{}»", rule.pattern) } else { kind.to_string() };
+            if rule.name.is_some() { format!("{kind} \"{}\"", rule.pattern) } else { kind.to_string() };
         parts.push(match self.entry_name(&rule.entry) {
             Some(n) => format!("{what} → {n}"),
-            None => format!("{what} → ⚠ «{}» no encontrada", rule.entry),
+            None => format!("{what} → {}", tr!("⚠ \"{id}\" not found", id = rule.entry)),
         });
         if rule.private {
-            parts.push("privado".into());
+            parts.push(tr!("private").into());
         }
         match rule.open_in {
             OpenIn::Default => {}
-            OpenIn::Tab => parts.push("pestaña nueva".into()),
-            OpenIn::Window => parts.push("ventana nueva".into()),
+            OpenIn::Tab => parts.push(tr!("new tab").into()),
+            OpenIn::Window => parts.push(tr!("new window").into()),
         }
         parts.join(" · ")
     }
@@ -834,7 +834,7 @@ impl Prefs {
             let problem = match Rule::compile(i + 1, rule.clone()) {
                 Err(e) => Some(e),
                 Ok(_) if self.entry_name(&rule.entry).is_none() => {
-                    Some("La entrada de destino no existe; la regla se ignora".to_string())
+                    Some(tr!("The target entry does not exist; the rule is ignored").to_string())
                 }
                 Ok(_) => None,
             };
@@ -852,7 +852,7 @@ impl Prefs {
             let switch = gtk::Switch::builder()
                 .active(rule.enabled)
                 .valign(gtk::Align::Center)
-                .tooltip_text("Activada")
+                .tooltip_text(tr!("Enabled"))
                 .build();
             let (up, down) = move_buttons(i, n);
             let delete = icon_button("user-trash-symbolic", "Eliminar");
@@ -913,7 +913,7 @@ impl Prefs {
         self.update(|c| {
             c.rules.remove(i);
         });
-        self.toast_with_undo(&format!("Regla «{}» eliminada", rule.pattern), move |c| {
+        self.toast_with_undo(&tr!("Rule \"{pattern}\" deleted", pattern = rule.pattern), move |c| {
             let at = i.min(c.rules.len());
             c.rules.insert(at, rule.clone());
         });
@@ -925,14 +925,14 @@ impl Prefs {
         let r = &self.test_result;
         r.remove_css_class("error");
         if text.trim().is_empty() {
-            r.set_title("Escribe una URL para ver qué regla se aplicaría");
+            r.set_title(tr!("Type a URL to see which rule would apply"));
             r.set_subtitle("");
             return;
         }
         let url = match urlutil::normalize_arg(&text) {
             Ok(u) => u,
             Err(e) => {
-                r.set_title("URL no válida");
+                r.set_title(tr!("Invalid URL"));
                 r.set_subtitle(&e.to_string());
                 r.add_css_class("error");
                 return;
@@ -948,21 +948,21 @@ impl Prefs {
             .find_map(|rule| catalog.find(&rule.config.entry).map(|e| (rule, e)));
         match hit {
             Some((rule, entry)) => {
-                r.set_title(&format!("Regla {}: «{}»", rule.index, rule.config.pattern));
-                let mut s = format!("Se abrirá con {}", entry_name(&entry));
+                r.set_title(&tr!("Rule {n}: \"{pattern}\"", n = rule.index, pattern = rule.config.pattern));
+                let mut s = tr!("Will open with {entry}", entry = entry_name(&entry));
                 if rule.config.private {
-                    s.push_str(", en modo privado");
+                    s.push_str(tr!(", in private mode"));
                 }
                 match rule.config.open_in {
-                    OpenIn::Window => s.push_str(", en ventana nueva"),
-                    OpenIn::Tab => s.push_str(", en pestaña nueva"),
+                    OpenIn::Window => s.push_str(tr!(", in a new window")),
+                    OpenIn::Tab => s.push_str(tr!(", in a new tab")),
                     OpenIn::Default => {}
                 }
                 r.set_subtitle(&s);
             }
             None => {
-                r.set_title("Ninguna regla coincide");
-                r.set_subtitle("Se mostrará el selector");
+                r.set_title(tr!("No rule matches"));
+                r.set_subtitle(tr!("The selector will be shown"));
             }
         }
     }
@@ -974,7 +974,7 @@ impl Prefs {
         let mut names: Vec<String> = catalog
             .entries
             .iter()
-            .map(|e| if e.hidden { format!("{} (oculta)", entry_name(e)) } else { entry_name(e) })
+            .map(|e| if e.hidden { tr!("{entry} (hidden)", entry = entry_name(e)) } else { entry_name(e) })
             .collect();
         drop(catalog);
         let rule = existing.clone().unwrap_or(RuleConfig {
@@ -988,32 +988,33 @@ impl Prefs {
         });
         if !ids.contains(&rule.entry) {
             ids.push(rule.entry.clone());
-            names.push(format!("⚠ {} (no encontrada)", rule.entry));
+            names.push(tr!("⚠ {id} (not found)", id = rule.entry));
         }
 
-        let kind_row = combo_row("Tipo", &["Dominio", "Prefijo de URL", "Expresión regular"]);
+        let kind_row = combo_row(tr!("Type"), &[tr!("Domain"), tr!("URL prefix"), tr!("Regular expression")]);
         kind_row.set_selected(match rule.kind {
             RuleKind::Domain => 0,
             RuleKind::Prefix => 1,
             RuleKind::Regex => 2,
         });
-        let pattern_row = adw::EntryRow::builder().title("Patrón").text(&rule.pattern).build();
-        let entry_row = combo_row("Abrir con", &names);
+        let pattern_row = adw::EntryRow::builder().title(tr!("Pattern")).text(&rule.pattern).build();
+        let entry_row = combo_row(tr!("Open with"), &names);
         entry_row.set_enable_search(true);
         entry_row.set_selected(ids.iter().position(|i| *i == rule.entry).unwrap_or(0) as u32);
         let private_row =
-            adw::SwitchRow::builder().title("Modo privado / incógnito").active(rule.private).build();
-        let open_row = combo_row("Abrir en", &["Lo que haga el navegador", "Pestaña nueva", "Ventana nueva"]);
+            adw::SwitchRow::builder().title(tr!("Private / incognito mode")).active(rule.private).build();
+        let open_row =
+            combo_row(tr!("Open in"), &[tr!("Browser default"), tr!("New tab"), tr!("New window")]);
         open_row.set_selected(match rule.open_in {
             OpenIn::Default => 0,
             OpenIn::Tab => 1,
             OpenIn::Window => 2,
         });
         let name_row = adw::EntryRow::builder()
-            .title("Descripción (opcional)")
+            .title(tr!("Description (optional)"))
             .text(rule.name.as_deref().unwrap_or(""))
             .build();
-        let enabled_row = adw::SwitchRow::builder().title("Activada").active(rule.enabled).build();
+        let enabled_row = adw::SwitchRow::builder().title(tr!("Enabled")).active(rule.enabled).build();
 
         let pattern_group = group("", None);
         pattern_group.add(&kind_row);
@@ -1028,8 +1029,8 @@ impl Prefs {
         ] {
             target_group.add(w);
         }
-        let test_group = group("Probar", None);
-        let test_row = adw::EntryRow::builder().title("URL de prueba").build();
+        let test_group = group(tr!("Test"), None);
+        let test_row = adw::EntryRow::builder().title(tr!("Test URL")).build();
         let test_result = adw::ActionRow::builder().use_markup(false).build();
         test_group.add(&test_row);
         test_group.add(&test_result);
@@ -1038,7 +1039,7 @@ impl Prefs {
         content.add(&pattern_group);
         content.add(&target_group);
         content.add(&test_group);
-        let title = if existing.is_some() { "Editar regla" } else { "Nueva regla" };
+        let title = if existing.is_some() { tr!("Edit Rule") } else { tr!("New Rule") };
         let (dialog, save) = form_dialog(title, &content);
 
         let build = {
@@ -1084,18 +1085,18 @@ impl Prefs {
                 let mut rule = build();
                 pattern_group.set_description(Some(match rule.kind {
                     RuleKind::Domain => {
-                        "Se compara con el dominio del enlace. «valenciaj.example»: solo ese dominio. \
-                         «*.valenciaj.example»: el dominio y sus subdominios. «dev-*.foo.com»: «*» dentro \
-                         de una parte del nombre, sin cruzar puntos."
+                        tr!("Compared with the link's domain. \"valenciaj.example\": only that domain. \
+                         \"*.valenciaj.example\": the domain and its subdomains. \"dev-*.foo.com\": \
+                         \"*\" inside one part of the name, never crossing dots.")
                     }
-                    RuleKind::Prefix => {
-                        "Comienzo de la URL, sin distinguir mayúsculas; sin «https://» vale para http y \
-                         https. «github.com/valenciaj»: esa organización y lo que cuelga de ella, pero no \
-                         «github.com/valenciaj-labs». Termina en «*» para un prefijo literal."
-                    }
+                    RuleKind::Prefix => tr!(
+                        "Start of the URL, case-insensitive; without \"https://\" it applies to http and \
+                         https. \"github.com/valenciaj\": that user and everything below, but not \
+                         \"github.com/valenciaj-labs\". End with \"*\" for a literal prefix."
+                    ),
                     RuleKind::Regex => {
-                        "Expresión regular sobre la URL completa, sin distinguir mayúsculas. \
-                         Ejemplo: ^https://github\\.com/valenciaj-labs/"
+                        tr!("Regular expression over the whole URL, case-insensitive. Example: \
+                         ^https://github\\.com/valenciaj-labs/")
                     }
                 }));
                 pattern_row.remove_css_class("error");
@@ -1118,9 +1119,9 @@ impl Prefs {
                         if let Ok(url) = urlutil::normalize_arg(&text) {
                             test_result.set_visible(true);
                             if compiled.matches(&url) {
-                                test_result.set_title("✔ Coincide");
+                                test_result.set_title(tr!("✔ Matches"));
                             } else {
-                                test_result.set_title("✘ No coincide");
+                                test_result.set_title(tr!("✘ Does not match"));
                             }
                         }
                     }
@@ -1182,7 +1183,7 @@ fn icon_button(icon: &str, tooltip: &str) -> gtk::Button {
 
 fn add_button(tooltip: &str) -> gtk::Button {
     let b = gtk::Button::builder()
-        .child(&adw::ButtonContent::builder().icon_name("list-add-symbolic").label("Añadir").build())
+        .child(&adw::ButtonContent::builder().icon_name("list-add-symbolic").label(tr!("Add")).build())
         .tooltip_text(tooltip)
         .valign(gtk::Align::Center)
         .css_classes(["flat"])
@@ -1206,9 +1207,9 @@ fn combo_row(title: &str, items: &[impl AsRef<str>]) -> adw::ComboRow {
 
 /// A dialog with Cancel/Save buttons around `content`.
 fn form_dialog(title: &str, content: &adw::PreferencesPage) -> (adw::Dialog, gtk::Button) {
-    let cancel = gtk::Button::with_mnemonic("_Cancelar");
+    let cancel = gtk::Button::with_mnemonic(tr!("_Cancel"));
     let save = gtk::Button::builder()
-        .label("_Guardar")
+        .label(tr!("_Save"))
         .use_underline(true)
         .css_classes(["suggested-action"])
         .build();
@@ -1251,7 +1252,7 @@ fn entry_name(e: &Entry) -> String {
         None => e.label.clone(),
     };
     if matches!(e.target, Target::Isolated(_)) {
-        s.push_str(" (aislada)");
+        s.push_str(&format!(" ({})", tr!("isolated")));
     }
     s
 }
@@ -1272,7 +1273,7 @@ fn parse_args(text: &str) -> Result<Vec<String>, String> {
     }
     glib::shell_parse_argv(text)
         .map(|v| v.into_iter().map(|s| s.to_string_lossy().into_owned()).collect())
-        .map_err(|e| format!("Argumentos no válidos: {e}"))
+        .map_err(|e| tr!("Invalid arguments: {error}", error = e))
 }
 
 fn contract_tilde(path: &Path) -> String {
@@ -1303,7 +1304,7 @@ pub fn slug(label: &str) -> String {
         }
     }
     let out = out.trim_end_matches('-').to_string();
-    if out.is_empty() { "instancia".into() } else { out }
+    if out.is_empty() { "instance".into() } else { out }
 }
 
 fn unique_id(base: &str, used: &HashSet<String>) -> String {
@@ -1321,7 +1322,7 @@ mod tests {
     fn slugs() {
         assert_eq!(slug("Chrome (pruebas)"), "chrome-pruebas");
         assert_eq!(slug("  Señor Niño — Firefox!! "), "senor-nino-firefox");
-        assert_eq!(slug("???"), "instancia");
+        assert_eq!(slug("???"), "instance");
     }
 
     #[test]

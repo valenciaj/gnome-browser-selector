@@ -43,7 +43,7 @@ const TRACKING_PARAMS: &[&str] = &[
 pub fn normalize_arg(arg: &str) -> Result<String> {
     let arg = arg.trim();
     if arg.is_empty() {
-        bail!("URL vacía");
+        bail!(tr!("empty URL").to_string());
     }
     if has_scheme(arg) {
         return Ok(match Url::parse(arg) {
@@ -58,7 +58,7 @@ pub fn normalize_arg(arg: &str) -> Result<String> {
         let abs = std::fs::canonicalize(path)?;
         return Url::from_file_path(&abs)
             .map(|u| u.to_string())
-            .map_err(|_| anyhow::anyhow!("ruta no válida: {}", abs.display()));
+            .map_err(|_| anyhow::anyhow!(tr!("invalid path: {path}", path = abs.display())));
     }
     if looks_like_host(arg) {
         let lower = arg.to_ascii_lowercase();
@@ -68,7 +68,7 @@ pub fn normalize_arg(arg: &str) -> Result<String> {
             return Ok(u.to_string());
         }
     }
-    bail!("«{arg}» no parece una URL ni un fichero existente")
+    bail!(tr!("\"{arg}\" does not look like a URL or an existing file", arg = arg))
 }
 
 fn has_scheme(s: &str) -> bool {

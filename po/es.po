@@ -1,0 +1,588 @@
+# Spanish translation of gnome-browser-selector.
+# Copyright (C) 2026 Javier Valencia
+# This file is distributed under the same license as the gnome-browser-selector package (MIT).
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: gnome-browser-selector\n"
+"PO-Revision-Date: 2026-12-02 00:00+0100\n"
+"Last-Translator: Javier Valencia\n"
+"Language-Team: Spanish\n"
+"Language: es\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid " (rules pointing to it: {n})"
+msgstr " (reglas que apuntaban a ella: {n})"
+
+msgid "\"rules\" must be an array of tables ([[rules]])"
+msgstr "«rules» debe ser una lista de tablas ([[rules]])"
+
+msgid "\"{arg}\" does not look like a URL or an existing file"
+msgstr "«{arg}» no parece una URL ni un fichero existente"
+
+msgid "\"{browser}\" cannot choose between tab and window; ignored"
+msgstr "«{browser}» no admite elegir pestaña o ventana; se ignora"
+
+msgid "\"{browser}\" does not support isolated instances"
+msgstr "«{browser}» no admite instancias aisladas"
+
+msgid "\"{id}\" is not among the installed applications"
+msgstr "«{id}» no está entre las aplicaciones instaladas"
+
+msgid ""
+"# gnome-browser-selector configuration.\n"
+"# Commented example: {url}\n"
+msgstr ""
+"# Configuración de gnome-browser-selector.\n"
+"# Ejemplo comentado: {url}\n"
+
+msgid ", in a new tab"
+msgstr ", en pestaña nueva"
+
+msgid ", in a new window"
+msgstr ", en ventana nueva"
+
+msgid ", in private mode"
+msgstr ", en modo privado"
+
+msgid "A browser with its own data (sharing no session, cookies or extensions with the rest), or a profile with extra arguments."
+msgstr "Un navegador con sus propios datos (no comparte sesión, cookies ni extensiones con el resto), o un perfil con argumentos extra."
+
+msgid "Add"
+msgstr "Añadir"
+
+msgid "Add instance"
+msgstr "Añadir instancia"
+
+msgid "Add rule"
+msgstr "Añadir regla"
+
+msgid "All of {domain}"
+msgstr "Todo {domain}"
+
+msgid "Always remove tracking parameters"
+msgstr "Quitar siempre los parámetros de rastreo"
+
+msgid "Always show the selector, ignoring the rules"
+msgstr "Mostrar siempre el selector, ignorando las reglas"
+
+msgid "Arguments"
+msgstr "Argumentos"
+
+msgid "Browser"
+msgstr "Navegador"
+
+msgid "Browser default"
+msgstr "Lo que haga el navegador"
+
+msgid "Browser with arguments"
+msgstr "Navegador con argumentos"
+
+msgid "Browsers"
+msgstr "Navegadores"
+
+msgid "Browsers and Profiles"
+msgstr "Navegadores y perfiles"
+
+msgid "Changes made here are saved immediately. Comments inside entries, instances and rules are not kept when saving from here."
+msgstr "Los cambios hechos aquí se guardan al momento. Los comentarios dentro de entradas, instancias y reglas no se conservan al guardar desde aquí."
+
+msgid "Check which rule would apply to a link."
+msgstr "Comprueba qué regla se aplicaría a un enlace."
+
+msgid "Choose which browser, profile or instance opens each link in GNOME"
+msgstr "Elige con qué navegador, perfil o instancia se abre cada enlace en GNOME"
+
+msgid "Command"
+msgstr "Orden"
+
+msgid "Compared with the link's domain. \"valenciaj.example\": only that domain. \"*.valenciaj.example\": the domain and its subdomains. \"dev-*.foo.com\": \"*\" inside one part of the name, never crossing dots."
+msgstr "Se compara con el dominio del enlace. «valenciaj.example»: solo ese dominio. «*.valenciaj.example»: el dominio y sus subdominios. «dev-*.foo.com»: «*» dentro de una parte del nombre, sin cruzar puntos."
+
+msgid "Configuration File"
+msgstr "Fichero de configuración"
+
+msgid "Copy link and close (Ctrl+C)"
+msgstr "Copiar enlace y cerrar (Ctrl+C)"
+
+msgid "Could not create the file: {error}"
+msgstr "No se pudo crear el fichero: {error}"
+
+msgid "Could not save: {error}"
+msgstr "No se pudo guardar: {error}"
+
+msgid "Custom Instances"
+msgstr "Instancias propias"
+
+msgid "Data directory"
+msgstr "Directorio de datos"
+
+msgid "Default Browser"
+msgstr "Navegador predeterminado"
+
+msgid "Default browser restored: {id}"
+msgstr "Navegador predeterminado restaurado: {id}"
+
+msgid "Default browser: {id}"
+msgstr "Navegador predeterminado: {id}"
+
+msgid "Description (optional)"
+msgstr "Descripción (opcional)"
+
+msgid "Domain"
+msgstr "Dominio"
+
+msgid "Edit Instance"
+msgstr "Editar instancia"
+
+msgid "Edit Rule"
+msgstr "Editar regla"
+
+msgid "Empty data directories are created when the first link is opened. Arguments use shell syntax."
+msgstr "Los directorios de datos vacíos se crean al abrir el primer enlace. Los argumentos usan la sintaxis de la shell."
+
+msgid "Enabled"
+msgstr "Activada"
+
+msgid "Enter a name"
+msgstr "Escribe un nombre"
+
+msgid "Enter the profile"
+msgstr "Indica el perfil"
+
+msgid "Entry"
+msgstr "Entrada"
+
+msgid "Evaluated from top to bottom; the first match wins. If none matches, the selector is shown."
+msgstr "Se evalúan de arriba abajo y gana la primera que coincide. Si ninguna coincide, se muestra el selector."
+
+msgid "Existing profile with arguments"
+msgstr "Perfil existente con argumentos"
+
+msgid "Extra arguments"
+msgstr "Argumentos extra"
+
+msgid "General"
+msgstr "General"
+
+msgid "Identifier"
+msgstr "Identificador"
+
+msgid "Instance \"{name}\" deleted"
+msgstr "Instancia «{name}» eliminada"
+
+msgid "Invalid URL"
+msgstr "URL no válida"
+
+msgid "Invalid arguments: {error}"
+msgstr "Argumentos no válidos: {error}"
+
+msgid "Isolated data"
+msgstr "Datos aislados"
+
+msgid "Link"
+msgstr "Enlace"
+
+msgid "List the available browsers, profiles and instances"
+msgstr "Listar los navegadores, perfiles e instancias disponibles"
+
+msgid "Make the selector the default web browser"
+msgstr "Registrar el selector como navegador predeterminado"
+
+msgid "NAME"
+msgstr "NOMBRE"
+
+msgid "Name"
+msgstr "Nombre"
+
+msgid "New Instance"
+msgstr "Nueva instancia"
+
+msgid "New Rule"
+msgstr "Nueva regla"
+
+msgid "New tab"
+msgstr "Pestaña nueva"
+
+msgid "New window"
+msgstr "Ventana nueva"
+
+msgid "No Browsers"
+msgstr "No hay navegadores"
+
+msgid "No custom instances"
+msgstr "No hay instancias propias"
+
+msgid "No rule matches"
+msgstr "Ninguna regla coincide"
+
+msgid "No rules yet. Add one, or tick \"Remember this choice\" in the selector."
+msgstr "No hay reglas. Añade una o marca «Recordar esta elección» en el selector."
+
+msgid "No visible browser was found. Check the preferences."
+msgstr "No se ha encontrado ningún navegador visible. Revisa las preferencias."
+
+msgid "None"
+msgstr "Ninguno"
+
+msgid "Open"
+msgstr "Abrir"
+
+msgid "Open Link"
+msgstr "Abrir enlace"
+
+msgid "Open directly with this entry (see --list), without rules or selector"
+msgstr "Abrir directamente con esta entrada (ver --list), sin reglas ni selector"
+
+msgid "Open in"
+msgstr "Abrir en"
+
+msgid "Open in a _new window"
+msgstr "Abrir en ventana _nueva"
+
+msgid "Open in a new tab"
+msgstr "Abrir en una pestaña nueva"
+
+msgid "Open in a new window"
+msgstr "Abrir en una ventana nueva"
+
+msgid "Open in private / incognito mode"
+msgstr "Abrir en modo privado / incógnito"
+
+msgid "Open the preferences window"
+msgstr "Abrir la ventana de preferencias"
+
+msgid "Open with"
+msgstr "Abrir con"
+
+msgid "Options"
+msgstr "Opciones"
+
+msgid "Order and names in the selector. Hidden entries are not shown in the selector, but rules can still use them. Click a row to rename it."
+msgstr "Orden y nombres en el selector. Las entradas ocultas no aparecen en el selector, pero las reglas pueden seguir usándolas. Pulsa una fila para cambiarle el nombre."
+
+msgid "Order and names reset"
+msgstr "Orden y nombres restablecidos"
+
+msgid "Original order, names and visibility"
+msgstr "Orden, nombres y visibilidad originales"
+
+msgid "Pattern"
+msgstr "Patrón"
+
+msgid "Preferences"
+msgstr "Preferencias"
+
+msgid "Preferences (Ctrl+,)"
+msgstr "Preferencias (Ctrl+,)"
+
+msgid "Prefix"
+msgstr "Prefijo"
+
+msgid "Press {key} to open"
+msgstr "Pulsa {key} para abrir"
+
+msgid "Print help"
+msgstr "Mostrar la ayuda"
+
+msgid "Print version"
+msgstr "Mostrar la versión"
+
+msgid "Private / incognito mode"
+msgstr "Modo privado / incógnito"
+
+msgid "Profile (folder in Chromium, name in Firefox)"
+msgstr "Perfil (carpeta en Chromium, nombre en Firefox)"
+
+msgid "Regular expression"
+msgstr "Expresión regular"
+
+msgid "Regular expression over the whole URL, case-insensitive. Example: ^https://github\\.com/valenciaj-labs/"
+msgstr "Expresión regular sobre la URL completa, sin distinguir mayúsculas. Ejemplo: ^https://github\\.com/valenciaj-labs/"
+
+msgid "Remove tracking parameters"
+msgstr "Quitar parámetros de rastreo"
+
+msgid "Rename"
+msgstr "Cambiar nombre"
+
+msgid "Reset"
+msgstr "Restablecer"
+
+msgid "Restore the previous default web browser"
+msgstr "Restaurar el navegador predeterminado anterior"
+
+msgid "Restore the previous one"
+msgstr "Restaurar el anterior"
+
+msgid "Rule"
+msgstr "Regla"
+
+msgid "Rule \"{pattern}\" deleted"
+msgstr "Regla «{pattern}» eliminada"
+
+msgid "Rule {n}: \"{pattern}\""
+msgstr "Regla {n}: «{pattern}»"
+
+msgid "Rules"
+msgstr "Reglas"
+
+msgid "Selector"
+msgstr "Selector"
+
+msgid "Show in the selector"
+msgstr "Mostrar en el selector"
+
+msgid "Show the path of the configuration file"
+msgstr "Mostrar la ruta del fichero de configuración"
+
+msgid "Show what would happen (matching rule and command) without opening anything"
+msgstr "Mostrar qué se haría (regla aplicada y orden) sin abrir nada"
+
+msgid "Source"
+msgstr "Origen"
+
+msgid "Start of the URL, case-insensitive; without \"https://\" it applies to http and https. \"github.com/valenciaj\": that user and everything below, but not \"github.com/valenciaj-labs\". End with \"*\" for a literal prefix."
+msgstr "Comienzo de la URL, sin distinguir mayúsculas; sin «https://» vale para http y https. «github.com/valenciaj»: ese usuario y lo que cuelga de él, pero no «github.com/valenciaj-labs». Termina en «*» para un prefijo literal."
+
+msgid "System default web browser"
+msgstr "Navegador predeterminado del sistema"
+
+msgid "Test"
+msgstr "Probar"
+
+msgid "Test URL"
+msgstr "URL de prueba"
+
+msgid "Test a URL"
+msgstr "Probar una URL"
+
+msgid "The Configuration Cannot Be Edited"
+msgstr "No se puede editar la configuración"
+
+msgid "The configuration file has errors; fix it before editing"
+msgstr "El fichero de configuración tiene errores; corrígelo antes de editar"
+
+msgid "The file has errors; fix it by hand and reopen the preferences"
+msgstr "El fichero tiene errores; corrígelo a mano y vuelve a abrir las preferencias"
+
+msgid "The selector will be shown"
+msgstr "Se mostrará el selector"
+
+msgid "The target entry does not exist; the rule is ignored"
+msgstr "La entrada de destino no existe; la regla se ignora"
+
+msgid "This browser supports neither profiles nor isolated data; use \"Browser with arguments\""
+msgstr "Este navegador no admite perfiles ni datos aislados; usa «Navegador con argumentos»"
+
+msgid "This selector"
+msgstr "Este selector"
+
+msgid "Tick \"Remember this choice\" by default"
+msgstr "Marcar «Recordar esta elección» por defecto"
+
+msgid "Type"
+msgstr "Tipo"
+
+msgid "Type a URL to see which rule would apply"
+msgstr "Escribe una URL para ver qué regla se aplicaría"
+
+msgid "URL"
+msgstr "URL"
+
+msgid "URL prefix"
+msgstr "Prefijo de URL"
+
+msgid "URLs, domains (\"example.com\") or local files to open"
+msgstr "URL, dominios («example.com») o ficheros locales a abrir"
+
+msgid "Undo"
+msgstr "Deshacer"
+
+msgid "Usage:"
+msgstr "Uso:"
+
+msgid "Use the selector"
+msgstr "Usar el selector"
+
+msgid "Will open with {entry}"
+msgstr "Se abrirá con {entry}"
+
+msgid "_Apply to"
+msgstr "_Aplicar a"
+
+msgid "_Cancel"
+msgstr "_Cancelar"
+
+msgid "_Original"
+msgstr "_Original"
+
+msgid "_Private / incognito mode"
+msgstr "Modo _privado / incógnito"
+
+msgid "_Remember for {host}"
+msgstr "_Recordar para {host}"
+
+msgid "_Remember this choice"
+msgstr "_Recordar esta elección"
+
+msgid "_Save"
+msgstr "_Guardar"
+
+msgid "could not associate {mime} with {id}"
+msgstr "no se pudo asociar {mime} a {id}"
+
+msgid "could not create {path}"
+msgstr "no se pudo crear {path}"
+
+msgid "could not open the configuration: {error}"
+msgstr "no se pudo abrir la configuración: {error}"
+
+msgid "could not read {path}"
+msgstr "no se pudo leer {path}"
+
+msgid "could not run \"{program}\""
+msgstr "no se pudo ejecutar «{program}»"
+
+msgid "could not save the rule: {error}"
+msgstr "no se pudo guardar la regla: {error}"
+
+msgid "data: {dir}"
+msgstr "datos: {dir}"
+
+msgid "don't know how to open \"{browser}\" in private mode"
+msgstr "no sé abrir «{browser}» en modo privado"
+
+msgid "empty Exec line for \"{browser}\""
+msgstr "línea Exec vacía para «{browser}»"
+
+msgid "empty URL"
+msgstr "URL vacía"
+
+msgid "empty command"
+msgstr "orden vacía"
+
+msgid "empty domain pattern"
+msgstr "patrón de dominio vacío"
+
+msgid "empty prefix"
+msgstr "prefijo vacío"
+
+msgid "entry \"{id}\" not found (see --list)"
+msgstr "entrada «{id}» no encontrada (ver --list)"
+
+msgid "error"
+msgstr "error"
+
+msgid "error in {path}"
+msgstr "error en {path}"
+
+msgid "have you run \"make install\"?"
+msgstr "¿has ejecutado «make install»?"
+
+msgid "hidden"
+msgstr "oculta"
+
+msgid "https://github.com/valenciaj/gnome-browser-selector/blob/main/data/config.example.toml"
+msgstr "https://github.com/valenciaj/gnome-browser-selector/blob/main/data/config.example.es.toml"
+
+msgid "in a prefix, \"*\" is only allowed at the end"
+msgstr "en un prefijo, «*» solo se admite al final"
+
+msgid "instance \"{id}\": \"{browser}\" supports neither profiles nor isolated data; use \"args\""
+msgstr "instancia «{id}»: «{browser}» no admite perfiles ni datos aislados; usa «args»"
+
+msgid "instance \"{id}\": browser \"{browser}\" not found"
+msgstr "instancia «{id}»: navegador «{browser}» no encontrado"
+
+msgid "invalid domain label: \"{label}\""
+msgstr "etiqueta de dominio no válida: «{label}»"
+
+msgid "invalid domain pattern: \"{pattern}\""
+msgstr "patrón de dominio no válido: «{pattern}»"
+
+msgid "invalid path: {path}"
+msgstr "ruta no válida: {path}"
+
+msgid "invalid prefix: {error}"
+msgstr "prefijo no válido: {error}"
+
+msgid "invalid regular expression: {error}"
+msgstr "expresión regular no válida: {error}"
+
+msgid "isolated"
+msgstr "aislada"
+
+msgid "isolated instance"
+msgstr "instancia aislada"
+
+msgid "new tab"
+msgstr "pestaña nueva"
+
+msgid "new window"
+msgstr "ventana nueva"
+
+msgid "no graphical session to show the preferences (see --help)"
+msgstr "no hay sesión gráfica para mostrar las preferencias (ver --help)"
+
+msgid "no graphical session to show the selector; use --browser ID or define a rule"
+msgstr "no hay sesión gráfica para mostrar el selector; usa --browser ID o define una regla"
+
+msgid "none → the selector would be shown"
+msgstr "ninguna → se mostraría el selector"
+
+msgid "private"
+msgstr "privado"
+
+msgid "profile: {profile}"
+msgstr "perfil: {profile}"
+
+msgid "rule #{n} (\"{pattern}\"): {error}"
+msgstr "regla #{n} («{pattern}»): {error}"
+
+msgid "rule {rule}: the entry does not exist; ignored"
+msgstr "regla {rule}: la entrada no existe; se ignora"
+
+msgid "tab"
+msgstr "pestaña"
+
+msgid "the prefix has no domain"
+msgstr "falta el dominio en el prefijo"
+
+msgid "the previous browser is unknown; choose one in Settings → Apps → Default Apps"
+msgstr "no consta el navegador anterior; elige uno en Configuración → Aplicaciones → Aplicaciones predeterminadas"
+
+msgid "utm_*, fbclid, gclid… are removed before applying the rules and opening"
+msgstr "utm_*, fbclid, gclid… se eliminan antes de aplicar las reglas y abrir"
+
+msgid "warning"
+msgstr "aviso"
+
+msgid "window"
+msgstr "ventana"
+
+msgid "{entry} (hidden)"
+msgstr "{entry} (oculta)"
+
+msgid "{error}; using the default configuration"
+msgstr "{error}; se usa la configuración por defecto"
+
+msgid "{n} of {total}"
+msgstr "{n} de {total}"
+
+msgid "⚠ \"{id}\" not found"
+msgstr "⚠ «{id}» no encontrada"
+
+msgid "⚠ browser \"{browser}\" not found"
+msgstr "⚠ navegador «{browser}» no encontrado"
+
+msgid "⚠ {id} (not found)"
+msgstr "⚠ {id} (no encontrada)"
+
+msgid "✔ Matches"
+msgstr "✔ Coincide"
+
+msgid "✘ Does not match"
+msgstr "✘ No coincide"

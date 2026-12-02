@@ -47,9 +47,10 @@ pub fn is_default() -> bool {
 
 fn set_default_to(id: &str) -> Result<()> {
     let app = gio_unix::DesktopAppInfo::new(id)
-        .with_context(|| format!("no se encuentra «{id}» entre las aplicaciones instaladas"))?;
+        .with_context(|| tr!("\"{id}\" is not among the installed applications", id = id))?;
     for mime in MIME_TYPES {
-        app.set_as_default_for_type(mime).with_context(|| format!("no se pudo asociar {mime} a {id}"))?;
+        app.set_as_default_for_type(mime)
+            .with_context(|| tr!("could not associate {mime} with {id}", mime = mime, id = id))?;
     }
     Ok(())
 }
@@ -64,7 +65,7 @@ pub fn set_default() -> Result<String> {
         std::fs::create_dir_all(config_dir())?;
         std::fs::write(previous_file(), &prev)?;
     }
-    set_default_to(&ours).context("¿has ejecutado «make install»?")?;
+    set_default_to(&ours).context(tr!("have you run \"make install\"?"))?;
     Ok(ours)
 }
 
@@ -74,8 +75,9 @@ pub fn unset_default() -> Result<String> {
     let prev = prev.trim();
     if prev.is_empty() {
         bail!(
-            "no consta el navegador anterior; elige uno en Configuración → Aplicaciones → \
-             Aplicaciones predeterminadas"
+            tr!("the previous browser is unknown; choose one in Settings → Apps → \
+                 Default Apps")
+            .to_string()
         );
     }
     set_default_to(prev)?;
