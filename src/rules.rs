@@ -243,6 +243,34 @@ fn glob_label(pattern: &str, text: &str) -> bool {
     true
 }
 
+/// Rules the selector can offer to remember for `url`: the exact host,
+/// then (for http/https) prefixes with the first one and two path
+/// segments, e.g. `github.com`, `github.com/voiper`,
+/// `github.com/voiper/centralita`.
+pub fn remember_options(url: &str) -> Vec<(RuleKind, String)> {
+    let Ok(u) = Url::parse(url) else { return vec![] };
+    let Some(host) = u.host_str().map(|h| h.trim_end_matches('.').to_ascii_lowercase()) else {
+        return vec![];
+    };
+    if host.is_empty() {
+        return vec![];
+    }
+    let mut out = vec![(RuleKind::Domain, host.clone())];
+    if !matches!(u.scheme(), "http" | "https") {
+        return out;
+    }
+    let authority = match u.port() {
+        Some(port) => format!("{host}:{port}"),
+        None => host,
+    };
+    let segments: Vec<&str> =
+        u.path_segments().map(|s| s.take_while(|seg| !seg.is_empty()).take(2).collect()).unwrap_or_default();
+    for k in 1..=segments.len() {
+        out.push((RuleKind::Prefix, format!("{authority}/{}", segments[..k].join("/"))));
+    }
+    out
+}
+
 /// Returns the first rule matching `url`.
 #[cfg(test)]
 pub fn find_match<'a>(rules: &'a [Rule], url: &str) -> Option<&'a Rule> {
@@ -348,6 +376,36 @@ mod tests {
         assert!(PrefixPattern::parse("*").is_err());
         assert!(PrefixPattern::parse("github.com/a*b").is_err());
         assert!(PrefixPattern::parse("https://").is_err());
+    }
+
+    #[test]
+    fn remember_options_for_urls() {
+        let opts = |u: &str| -> Vec<String> {
+            remember_options(u).into_iter().map(|(k, p)| format!("{k:?}:{p}")).collect()
+        };
+        assert_eq!(
+            opts("https://github.com/voiper/centralita/pulls?q=1"),
+            ["Domain:github.com", "Prefix:github.com/voiper", "Prefix:github.com/voiper/centralita"]
+        );
+        assert_eq!(opts("https://app.voiper.es/"), ["Domain:app.voiper.es"]);
+        assert_eq!(opts("https://app.voiper.es"), ["Domain:app.voiper.es"]);
+        assert_eq!(opts("http://localhost:8080/app"), ["Domain:localhost", "Prefix:localhost:8080/app"]);
+        assert_eq!(opts("https://a.com//x"), ["Domain:a.com"]);
+        assert!(opts("file:///tmp/x.html").is_empty());
+        assert!(opts("about:blank").is_empty());
+
+        // Every option, turned into a rule, must match the URL it came from.
+        for url in [
+            "https://github.com/Voiper/Centralita/pulls",
+            "http://localhost:8080/app/x",
+            "https://xn--and-6ma2c.es/tienda/caf%C3%A9",
+            "https://a.com/b%20c/d?x=1#y",
+        ] {
+            for (kind, pattern) in remember_options(url) {
+                let r = Rule::compile(1, rule(kind, &pattern, "e")).unwrap();
+                assert!(r.matches(url), "{pattern} no coincide con {url}");
+            }
+        }
     }
 
     fn rule(kind: RuleKind, pattern: &str, entry: &str) -> RuleConfig {

@@ -11,6 +11,7 @@ use gtk::{gio, glib};
 use crate::browsers::{Catalog, Entry, Target};
 use crate::config::{self, Config, OpenIn, RuleConfig, RuleKind};
 use crate::launch::{self, LaunchOptions};
+use crate::rules;
 use crate::urlutil;
 
 pub struct InitialOptions {
@@ -32,6 +33,9 @@ pub struct Popup {
     private_row: adw::SwitchRow,
     window_row: adw::SwitchRow,
     remember_row: adw::SwitchRow,
+    /// What to remember: the domain or a URL prefix.
+    scope_row: adw::ComboRow,
+    remember_options: RefCell<Vec<(RuleKind, String)>>,
     entries: RefCell<Vec<Entry>>,
     queue: RefCell<VecDeque<String>>,
     total: usize,
@@ -90,11 +94,14 @@ impl Popup {
         // Options.
         let private_row = switch_row("Modo _privado / incógnito");
         let window_row = switch_row("Abrir en ventana _nueva");
-        let remember_row = switch_row("_Recordar para este dominio");
+        let remember_row = switch_row("_Recordar esta elección");
+        let scope_row =
+            adw::ComboRow::builder().title("_Aplicar a").use_underline(true).use_markup(false).build();
         let options = boxed_list();
         options.append(&private_row);
         options.append(&window_row);
         options.append(&remember_row);
+        options.append(&scope_row);
 
         let body = gtk::Box::builder()
             .orientation(gtk::Orientation::Vertical)
@@ -140,6 +147,8 @@ impl Popup {
             private_row,
             window_row,
             remember_row,
+            scope_row,
+            remember_options: RefCell::new(Vec::new()),
             entries: RefCell::new(entries),
             queue: RefCell::new(urls.into()),
             total,
@@ -207,6 +216,9 @@ impl Popup {
 
         let p = self.clone();
         self.url_row.connect_changed(move |_| p.url_changed());
+
+        let p = self.clone();
+        self.remember_row.connect_active_notify(move |_| p.update_scope_visibility());
 
         // Enter in the URL field moves to the browser list.
         let p = self.clone();
@@ -301,20 +313,66 @@ impl Popup {
         let text = self.url_row.text();
         self.url_row.remove_css_class("error");
         self.clean_button.set_visible(urlutil::has_tracking(&text));
-        let host = urlutil::normalize_arg(&text).ok().and_then(|u| urlutil::host_of(&u));
-        match &host {
-            Some(h) => {
-                self.remember_row.set_title(&format!("_Recordar para {h}"));
-                self.remember_row.set_visible(true);
-            }
-            None => self.remember_row.set_visible(false),
-        }
+        let url = urlutil::normalize_arg(&text).ok();
+        let host = url.as_deref().and_then(urlutil::host_of);
+        self.update_remember_options(url.as_deref().map(rules::remember_options).unwrap_or_default());
         let mut subtitle = host.unwrap_or_default();
         if self.total > 1 {
             let pos = format!("{} de {}", self.position.get(), self.total);
             subtitle = if subtitle.is_empty() { pos } else { format!("{subtitle} · {pos}") };
         }
         self.title.set_subtitle(&subtitle);
+    }
+
+    fn update_remember_options(&self, options: Vec<(RuleKind, String)>) {
+        if *self.remember_options.borrow() != options {
+            let labels: Vec<String> = options
+                .iter()
+                .map(|(kind, pattern)| match kind {
+                    RuleKind::Prefix => format!("{pattern}/…"),
+                    _ => format!("Todo {pattern}"),
+                })
+                .collect();
+            let labels: Vec<&str> = labels.iter().map(String::as_str).collect();
+            // Keep the chosen depth while the URL is being edited.
+            // (The domain, index 0, when nothing was chosen yet.)
+            let selected = match self.scope_row.selected() {
+                gtk::INVALID_LIST_POSITION => 0,
+                n => n.min(labels.len().saturating_sub(1) as u32),
+            };
+            self.scope_row.set_model(Some(&gtk::StringList::new(&labels)));
+            self.scope_row.set_selected(selected);
+        }
+        match options.as_slice() {
+            [] => self.remember_row.set_visible(false),
+            [(_, host)] => {
+                self.remember_row.set_title(&format!("_Recordar para {host}"));
+                self.remember_row.set_visible(true);
+            }
+            _ => {
+                self.remember_row.set_title("_Recordar esta elección");
+                self.remember_row.set_visible(true);
+            }
+        }
+        *self.remember_options.borrow_mut() = options;
+        self.update_scope_visibility();
+    }
+
+    fn update_scope_visibility(&self) {
+        // Based on our own state: `is_visible()` is false until the window
+        // is shown.
+        let several = self.remember_options.borrow().len() > 1;
+        self.scope_row.set_visible(several && self.remember_row.is_active());
+    }
+
+    /// The rule kind and pattern chosen to be remembered, if any.
+    fn chosen_remember(&self) -> Option<(RuleKind, String)> {
+        let options = self.remember_options.borrow();
+        if options.is_empty() || !self.remember_row.is_active() {
+            return None;
+        }
+        let i = if options.len() > 1 { self.scope_row.selected() as usize } else { 0 };
+        options.get(i).or(options.first()).cloned()
     }
 
     /// The URL in the field; `Ok(None)` when empty.
@@ -355,14 +413,11 @@ impl Popup {
             return;
         }
 
-        if self.remember_row.is_visible()
-            && self.remember_row.is_active()
-            && let Some(host) = url.as_deref().and_then(urlutil::host_of)
-        {
+        if let Some((kind, pattern)) = self.chosen_remember() {
             let rule = RuleConfig {
                 name: None,
-                kind: RuleKind::Domain,
-                pattern: host,
+                kind,
+                pattern,
                 entry: entry.id.clone(),
                 private: opts.private,
                 open_in: opts.open_in,
