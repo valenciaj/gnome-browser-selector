@@ -586,3 +586,6 @@ msgstr "✔ Coincide"
 
 msgid "✘ Does not match"
 msgstr "✘ No coincide"
+
+msgid "{kind} \"{pattern}\""
+msgstr "{kind} «{pattern}»"

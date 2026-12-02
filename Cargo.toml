@@ -24,6 +24,10 @@ toml = "1.2.3"
 toml_edit = "0.25.21"
 url = "2.5.9"
 
+[features]
+# Hooks used by scripts/screenshots.sh to open a given page or dialog.
+screenshots = []
+
 [dev-dependencies]
 tempfile = "3.27.0"
 

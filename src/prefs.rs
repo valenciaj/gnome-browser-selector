@@ -86,6 +86,12 @@ impl Prefs {
             hold.borrow_mut().take();
             on_closed();
         });
+        #[cfg(feature = "screenshots")]
+        if prefs.screenshot_dialog() {
+            return prefs;
+        }
+        #[cfg(feature = "screenshots")]
+        prefs.screenshot_page();
         prefs.dialog.present(None::<&gtk::Widget>);
         prefs
     }
@@ -143,7 +149,7 @@ impl Prefs {
         );
         let open_button = gtk::Button::builder().label(tr!("Open")).valign(gtk::Align::Center).build();
         let file_row = adw::ActionRow::builder()
-            .title(path.display().to_string())
+            .title(contract_tilde(&path))
             .use_markup(false)
             .title_selectable(true)
             .build();
@@ -255,6 +261,43 @@ impl Prefs {
     }
 
     // --- State -------------------------------------------------------------
+
+    /// Presents a sub-dialog over the preferences, or in its own window if
+    /// the preferences aren't shown.
+    fn present_child(&self, child: &impl IsA<adw::Dialog>) {
+        if self.dialog.root().is_some() {
+            child.present(Some(&self.dialog));
+        } else {
+            child.present(None::<&gtk::Widget>);
+        }
+    }
+
+    /// Hooks for `scripts/screenshots.sh`: `GBS_SHOT_DIALOG` = `rule:N`,
+    /// `instance:N`, `new-rule` or `new-instance` shows only that dialog.
+    #[cfg(feature = "screenshots")]
+    fn screenshot_dialog(self: &Rc<Self>) -> bool {
+        let Ok(spec) = std::env::var("GBS_SHOT_DIALOG") else { return false };
+        let index = |s: &str| s.split_once(':').and_then(|(_, n)| n.parse().ok());
+        match spec.split(':').next() {
+            Some("rule") => self.rule_dialog(index(&spec)),
+            Some("new-rule") => self.rule_dialog(None),
+            Some("instance") => self.instance_dialog(index(&spec)),
+            Some("new-instance") => self.instance_dialog(None),
+            _ => return false,
+        }
+        true
+    }
+
+    /// `GBS_SHOT_PAGE` selects a page; `GBS_SHOT_TEST_URL` fills "Test a URL".
+    #[cfg(feature = "screenshots")]
+    fn screenshot_page(&self) {
+        if let Ok(page) = std::env::var("GBS_SHOT_PAGE") {
+            self.dialog.set_visible_page_name(&page);
+        }
+        if let Ok(url) = std::env::var("GBS_SHOT_TEST_URL") {
+            self.test_row.set_text(&url);
+        }
+    }
 
     fn toast(&self, msg: &str) {
         self.dialog.add_toast(adw::Toast::builder().title(glib::markup_escape_text(msg)).timeout(5).build());
@@ -502,7 +545,7 @@ impl Prefs {
             state[i].1 = new_label;
             p.write_entries(state, Some((i, Control::Row)));
         });
-        alert.present(Some(&self.dialog));
+        self.present_child(&alert);
     }
 
     fn reset_entries(self: &Rc<Self>) {
@@ -776,7 +819,7 @@ impl Prefs {
             });
             d.close();
         });
-        dialog.present(Some(&self.dialog));
+        self.present_child(&dialog);
     }
 
     // --- Rules -------------------------------------------------------------
@@ -793,8 +836,11 @@ impl Prefs {
             RuleKind::Prefix => tr!("Prefix"),
             RuleKind::Regex => tr!("Regular expression"),
         };
-        let what =
-            if rule.name.is_some() { format!("{kind} \"{}\"", rule.pattern) } else { kind.to_string() };
+        let what = if rule.name.is_some() {
+            tr!("{kind} \"{pattern}\"", kind = kind, pattern = rule.pattern)
+        } else {
+            kind.to_string()
+        };
         parts.push(match self.entry_name(&rule.entry) {
             Some(n) => format!("{what} → {n}"),
             None => format!("{what} → {}", tr!("⚠ \"{id}\" not found", id = rule.entry)),
@@ -1152,7 +1198,7 @@ impl Prefs {
             );
             d.close();
         });
-        dialog.present(Some(&self.dialog));
+        self.present_child(&dialog);
     }
 }
 

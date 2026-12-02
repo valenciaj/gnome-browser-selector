@@ -181,7 +181,10 @@ fn main() -> ExitCode {
         println!("{}", config::config_path().display());
         return ExitCode::SUCCESS;
     }
-    let has_display = std::env::var_os("WAYLAND_DISPLAY").is_some() || std::env::var_os("DISPLAY").is_some();
+    // Wayland, X11, or a GDK backend chosen explicitly (e.g. Broadway).
+    let has_display = ["WAYLAND_DISPLAY", "DISPLAY", "BROADWAY_DISPLAY", "GDK_BACKEND"]
+        .iter()
+        .any(|v| std::env::var_os(v).is_some());
     if action == Action::Preferences {
         if !has_display {
             error(tr!("no graphical session to show the preferences (see --help)"));
