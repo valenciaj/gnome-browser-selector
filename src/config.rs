@@ -14,9 +14,12 @@ pub struct Config {
     pub general: General,
     /// Overrides for detected entries. Entries listed here are shown first,
     /// in this order.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
     pub entries: Vec<EntryOverride>,
     /// User-defined instances (isolated data dirs, extra arguments…).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
     pub instances: Vec<InstanceConfig>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
     pub rules: Vec<RuleConfig>,
 }
 
@@ -168,6 +171,69 @@ pub fn append_rule_to(path: &Path, rule: &RuleConfig) -> Result<()> {
     write_atomic(path, doc.to_string().as_bytes())
 }
 
+/// Writes the whole configuration, preserving what can be preserved of the
+/// existing file: comments at the top, the `[general]` table's layout and
+/// the comment block above each list (`[[entries]]`, `[[instances]]`,
+/// `[[rules]]`). Comments *inside* list items are lost.
+pub fn save_to(path: &Path, config: &Config) -> Result<()> {
+    let text = match std::fs::read_to_string(path) {
+        Ok(s) => s,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => String::new(),
+        Err(e) => return Err(e).with_context(|| format!("no se pudo leer {}", path.display())),
+    };
+    let mut doc: toml_edit::DocumentMut = text.parse().unwrap_or_default();
+    let fresh: toml_edit::DocumentMut = toml::to_string(config)?.parse()?;
+
+    // [general]: update key by key.
+    if let Some(new_general) = fresh.get("general").and_then(|g| g.as_table()) {
+        match doc.get_mut("general").and_then(|g| g.as_table_mut()) {
+            Some(general) => {
+                for (k, v) in new_general.iter() {
+                    match general.get_mut(k).and_then(|i| i.as_value_mut()) {
+                        // Keep the value's surrounding decor (trailing comments).
+                        Some(old) => {
+                            let decor = old.decor().clone();
+                            *old = v.as_value().cloned().unwrap_or_else(|| old.clone());
+                            *old.decor_mut() = decor;
+                        }
+                        None => {
+                            general.insert(k, v.clone());
+                        }
+                    }
+                }
+            }
+            None => {
+                doc.insert("general", toml_edit::Item::Table(new_general.clone()));
+            }
+        }
+    }
+
+    for key in ["entries", "instances", "rules"] {
+        let old_prefix = doc
+            .get(key)
+            .and_then(|i| i.as_array_of_tables())
+            .and_then(|a| a.get(0))
+            .and_then(|t| t.decor().prefix().cloned());
+        match fresh.get(key).and_then(|i| i.as_array_of_tables()) {
+            Some(new) => {
+                let mut new = new.clone();
+                if let (Some(prefix), Some(first)) = (old_prefix, new.get_mut(0)) {
+                    first.decor_mut().set_prefix(prefix);
+                }
+                doc.insert(key, toml_edit::Item::ArrayOfTables(new));
+            }
+            None => {
+                doc.remove(key);
+            }
+        }
+    }
+
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir)?;
+    }
+    write_atomic(path, doc.to_string().as_bytes())
+}
+
 pub fn append_rule(rule: &RuleConfig) -> Result<()> {
     append_rule_to(&config_path(), rule)
 }
@@ -239,6 +305,37 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let cfg = Config::load_from(&dir.path().join("nope.toml")).unwrap();
         assert_eq!(cfg, Config::default());
+    }
+
+    #[test]
+    fn save_roundtrip_keeps_comments() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("config.toml");
+        std::fs::write(
+            &path,
+            "# cabecera\n\n[general]\n# sobre rastreo\nstrip_tracking = false # ojo\n\n\
+             # Mis reglas\n[[rules]]\npattern = \"a.com\"\nentry = \"x\"\n\n\
+             [[entries]]\nid = \"opera\"\nhidden = true\n",
+        )
+        .unwrap();
+        let mut cfg = Config::load_from(&path).unwrap();
+        cfg.general.strip_tracking = true;
+        cfg.rules[0].pattern = "*.b.com".into();
+        cfg.rules.push(cfg.rules[0].clone());
+        cfg.entries.clear();
+        save_to(&path, &cfg).unwrap();
+
+        let text = std::fs::read_to_string(&path).unwrap();
+        for needle in ["# cabecera", "# sobre rastreo", "# ojo", "# Mis reglas", "strip_tracking = true"] {
+            assert!(text.contains(needle), "falta «{needle}» en:\n{text}");
+        }
+        assert!(!text.contains("entries"), "{text}");
+        assert_eq!(Config::load_from(&path).unwrap(), cfg);
+
+        // New file from scratch.
+        let path2 = dir.path().join("nuevo/config.toml");
+        save_to(&path2, &cfg).unwrap();
+        assert_eq!(Config::load_from(&path2).unwrap(), cfg);
     }
 
     #[test]

@@ -9,7 +9,7 @@ use adw::prelude::*;
 use gtk::{gio, glib};
 
 use crate::browsers::{Catalog, Entry, Target};
-use crate::config::{self, APP_ID, Config, OpenIn, RuleConfig, RuleKind};
+use crate::config::{self, Config, OpenIn, RuleConfig, RuleKind};
 use crate::launch::{self, LaunchOptions};
 use crate::urlutil;
 
@@ -20,42 +20,30 @@ pub struct InitialOptions {
     pub warnings: Vec<String>,
 }
 
-/// Shows the selector for each URL in turn (an empty string means "no URL
-/// yet"). Returns when the window is closed.
-pub fn run(urls: Vec<String>, initial: InitialOptions, catalog: Catalog, config: Config) -> bool {
-    let app =
-        adw::Application::builder().application_id(APP_ID).flags(gio::ApplicationFlags::NON_UNIQUE).build();
-
-    let data = RefCell::new(Some((urls, initial, catalog, config)));
-    app.connect_activate(move |app| {
-        if let Some((urls, initial, catalog, config)) = data.borrow_mut().take() {
-            Popup::new(app, urls, initial, catalog, config);
-        }
-    });
-    app.run_with_args::<&str>(&[]);
-    true
-}
-
-struct Popup {
+pub struct Popup {
     window: adw::ApplicationWindow,
     title: adw::WindowTitle,
     toasts: adw::ToastOverlay,
     url_row: adw::EntryRow,
     clean_button: gtk::Button,
     list: gtk::ListBox,
+    scrolled: gtk::ScrolledWindow,
+    empty_page: adw::StatusPage,
     private_row: adw::SwitchRow,
     window_row: adw::SwitchRow,
     remember_row: adw::SwitchRow,
-    entries: Vec<Entry>,
+    entries: RefCell<Vec<Entry>>,
     queue: RefCell<VecDeque<String>>,
     total: usize,
     position: Cell<usize>,
     initial: InitialOptions,
-    remember_by_default: bool,
+    remember_by_default: Cell<bool>,
 }
 
 impl Popup {
-    fn new(
+    /// Shows the selector for each URL in turn (an empty string means "no
+    /// URL yet"); the window closes after the last one.
+    pub fn new(
         app: &adw::Application,
         urls: Vec<String>,
         initial: InitialOptions,
@@ -64,12 +52,17 @@ impl Popup {
     ) -> Rc<Self> {
         let entries: Vec<Entry> = catalog.visible().cloned().collect();
 
+        let prefs_button = gtk::Button::builder()
+            .icon_name("emblem-system-symbolic")
+            .tooltip_text("Preferencias (Ctrl+,)")
+            .build();
         let title = adw::WindowTitle::new("Abrir enlace", "");
         let copy_button = gtk::Button::builder()
             .icon_name("edit-copy-symbolic")
             .tooltip_text("Copiar enlace y cerrar (Ctrl+C)")
             .build();
         let header = adw::HeaderBar::builder().title_widget(&title).build();
+        header.pack_start(&prefs_button);
         header.pack_end(&copy_button);
 
         // URL.
@@ -87,9 +80,6 @@ impl Popup {
         // Browsers.
         let list = boxed_list();
         list.set_selection_mode(gtk::SelectionMode::None);
-        for (i, e) in entries.iter().enumerate() {
-            list.append(&entry_row(i, e));
-        }
         let scrolled = gtk::ScrolledWindow::builder()
             .hscrollbar_policy(gtk::PolicyType::Never)
             .propagate_natural_height(true)
@@ -114,18 +104,14 @@ impl Popup {
             .margin_start(12)
             .margin_end(12)
             .build();
+        let empty_page = adw::StatusPage::builder()
+            .icon_name("web-browser-symbolic")
+            .title("No hay navegadores")
+            .description("No se ha encontrado ningún navegador visible. Revisa las preferencias.")
+            .build();
         body.append(&url_list);
-        if entries.is_empty() {
-            body.append(
-                &adw::StatusPage::builder()
-                    .icon_name("web-browser-symbolic")
-                    .title("No hay navegadores")
-                    .description("No se ha encontrado ningún navegador visible. Revisa la configuración.")
-                    .build(),
-            );
-        } else {
-            body.append(&scrolled);
-        }
+        body.append(&empty_page);
+        body.append(&scrolled);
         body.append(&options);
 
         let toolbar = adw::ToolbarView::new();
@@ -149,17 +135,20 @@ impl Popup {
             url_row,
             clean_button,
             list,
+            scrolled,
+            empty_page,
             private_row,
             window_row,
             remember_row,
-            entries,
+            entries: RefCell::new(entries),
             queue: RefCell::new(urls.into()),
             total,
             position: Cell::new(0),
-            remember_by_default: config.general.remember_by_default,
+            remember_by_default: Cell::new(config.general.remember_by_default),
             initial,
         });
-        popup.connect_signals(&copy_button);
+        popup.fill_list();
+        popup.connect_signals(&copy_button, &prefs_button);
         for w in &popup.initial.warnings {
             popup.toast(w);
         }
@@ -167,7 +156,43 @@ impl Popup {
         popup
     }
 
-    fn connect_signals(self: &Rc<Self>, copy_button: &gtk::Button) {
+    fn fill_list(&self) {
+        while let Some(child) = self.list.first_child() {
+            self.list.remove(&child);
+        }
+        let entries = self.entries.borrow();
+        for (i, e) in entries.iter().enumerate() {
+            self.list.append(&entry_row(i, e));
+        }
+        self.empty_page.set_visible(entries.is_empty());
+        self.scrolled.set_visible(!entries.is_empty());
+    }
+
+    /// Reloads configuration and browsers (after editing preferences).
+    fn reload(&self) {
+        let config = Config::load().unwrap_or_else(|e| {
+            self.toast(&format!("{e:#}"));
+            Config::default()
+        });
+        let (catalog, _) = crate::browsers::Catalog::load(&config);
+        *self.entries.borrow_mut() = catalog.visible().cloned().collect();
+        self.remember_by_default.set(config.general.remember_by_default);
+        self.fill_list();
+        if let Some(row) = self.list.row_at_index(0) {
+            gtk::prelude::GtkWindowExt::set_focus(&self.window, Some(&row));
+        }
+    }
+
+    fn open_preferences(self: &Rc<Self>) {
+        let Some(app) = self.window.application().and_downcast::<adw::Application>() else { return };
+        let p = self.clone();
+        crate::prefs::Prefs::show(&app, move || p.reload());
+    }
+
+    fn connect_signals(self: &Rc<Self>, copy_button: &gtk::Button, prefs_button: &gtk::Button) {
+        let p = self.clone();
+        prefs_button.connect_clicked(move |_| p.open_preferences());
+
         let p = self.clone();
         self.list.connect_row_activated(move |_, row| p.open(row.index() as usize));
 
@@ -195,6 +220,17 @@ impl Popup {
         key.set_propagation_phase(gtk::PropagationPhase::Capture);
         let p = self.clone();
         key.connect_key_pressed(move |_, keyval, _, mods| p.key_pressed(keyval, mods));
+        // Ctrl+, opens the preferences.
+        let p = self.clone();
+        let shortcut = gtk::ShortcutController::new();
+        shortcut.add_shortcut(gtk::Shortcut::new(
+            gtk::ShortcutTrigger::parse_string("<Control>comma"),
+            Some(gtk::CallbackAction::new(move |_, _| {
+                p.open_preferences();
+                glib::Propagation::Stop
+            })),
+        ));
+        self.window.add_controller(shortcut);
         self.window.add_controller(key);
     }
 
@@ -220,7 +256,7 @@ impl Popup {
             && !alt
             && let Some(d) = keyval.to_unicode().and_then(|c| c.to_digit(10))
             && (1..=9).contains(&d)
-            && (d as usize) <= self.entries.len()
+            && (d as usize) <= self.entries.borrow().len()
         {
             self.open(d as usize - 1);
             return glib::Propagation::Stop;
@@ -245,7 +281,7 @@ impl Popup {
         self.url_row.remove_css_class("error");
         self.private_row.set_active(self.initial.private);
         self.window_row.set_active(self.initial.new_window);
-        self.remember_row.set_active(self.remember_by_default);
+        self.remember_row.set_active(self.remember_by_default.get());
         self.url_changed();
 
         if !self.window.is_visible() {
@@ -292,7 +328,8 @@ impl Popup {
     }
 
     fn open(&self, index: usize) {
-        let Some(entry) = self.entries.get(index) else { return };
+        let Some(entry) = self.entries.borrow().get(index).cloned() else { return };
+        let entry = &entry;
         let url = match self.current_url() {
             Ok(u) => u,
             Err(e) => {

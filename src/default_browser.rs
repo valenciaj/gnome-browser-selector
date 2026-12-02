@@ -26,12 +26,18 @@ pub fn current_default() -> Option<String> {
         .map(|s| s.to_string())
 }
 
+/// The default browser saved by `set_default`, if any.
+pub fn previous_default() -> Option<String> {
+    let s = std::fs::read_to_string(previous_file()).ok()?;
+    Some(s.trim().to_string()).filter(|s| !s.is_empty())
+}
+
 /// The browser the user normally uses: the current default, or the one
 /// that was default before the selector took over.
 pub fn usual_browser() -> Option<String> {
     match current_default() {
         Some(id) if id != desktop_id() => Some(id),
-        _ => std::fs::read_to_string(previous_file()).ok().map(|s| s.trim().to_string()),
+        _ => previous_default(),
     }
 }
 

@@ -3,6 +3,27 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/);
 el proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.2.0] - 2026-12-02
+
+### Añadido
+
+- Ventana de preferencias (`--preferences`, botón ⚙ o `Ctrl+,` en el
+  selector):
+  - Navegador predeterminado del sistema: usar el selector o restaurar el
+    anterior.
+  - Opciones del selector y acceso al fichero de configuración.
+  - Entradas: ordenar, renombrar y ocultar.
+  - Instancias propias: crear, editar y eliminar (con deshacer).
+  - Reglas: crear, editar, reordenar, activar y eliminar, con validación en
+    vivo, ayuda de sintaxis y prueba de URL.
+- Acciones del lanzador: «Abrir un enlace…» y «Preferencias».
+
+### Cambiado
+
+- Sin URL se abren las preferencias; el selector vacío pasa a `--ask`.
+- Guardar la configuración conserva los comentarios de cabecera y de
+  `[general]`.
+
 ## [0.1.0] - 2026-12-02
 
 ### Añadido
@@ -23,4 +44,5 @@ el proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 - `Makefile` para instalar en `~/.local` y registrar el navegador
   predeterminado.
 
+[0.2.0]: https://github.com/valenciaj/gnome-browser-selector/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/valenciaj/gnome-browser-selector/releases/tag/v0.1.0
