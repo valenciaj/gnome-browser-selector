@@ -40,8 +40,9 @@ Desde el directorio del proyecto:
 make install
 ```
 
-Compila el programa, lo instala en `~/.local` (sin necesidad de root) y lo
-pone como **navegador predeterminado**. El navegador que lo era hasta ese
+Compila el programa, lo instala en `~/.local` (sin necesidad de root), lo
+pone como **navegador predeterminado** y muestra su [icono en la barra
+superior](#icono-de-la-barra-superior). El navegador que lo era hasta ese
 momento se guarda para poder restaurarlo después.
 
 Para tener además un acceso directo en el escritorio:
@@ -57,7 +58,7 @@ make uninstall
 ```
 
 Se restaura el navegador predeterminado anterior y se borran los ficheros
-instalados. Tu configuración (`~/.config/gnome-browser-selector`) se conserva.
+instalados y el icono de la barra superior. Tu configuración (`~/.config/gnome-browser-selector`) se conserva.
 
 # Primeros pasos
 
@@ -66,6 +67,8 @@ instalados. Tu configuración (`~/.config/gnome-browser-selector`) se conserva.
 3. Pulsa el número del navegador que quieras, o haz clic en él.
 4. Marca **Recordar esta elección** cuando un sitio deba abrirse siempre en el
    mismo sitio: la próxima vez se abrirá directamente, sin preguntar.
+5. Para abrir tú un enlace, cópialo y elige **Abrir un enlace…** en el icono de
+   la barra superior.
 
 Ejecuta `gnome-browser-selector --list` para ver los navegadores y perfiles
 detectados, y abre las preferencias (desde el menú de aplicaciones o con
@@ -81,7 +84,9 @@ opciones.
 
 - **Enlace**: la URL que se va a abrir. Se puede editar antes de elegir. Si
   tiene parámetros de rastreo (`utm_*`, `fbclid`, `gclid`…), un botón junto a
-  ella los quita.
+  ella los quita. Cuando el selector se abre sin enlace (desde el icono de la
+  barra superior o con `--ask`), se rellena con el enlace del portapapeles: el
+  campo indica entonces *Enlace (del portapapeles)*.
 - **Lista de navegadores**: cada fila es un navegador, un perfil o una
   instancia propia. Las nueve primeras tienen un número: púlsalo para abrir el
   enlace ahí.
@@ -109,6 +114,7 @@ de copiar copia el enlace al portapapeles en lugar de abrirlo.
 | `Alt+R` | Activar o desactivar «Recordar esta elección» |
 | `Alt+A` | Elegir a qué se aplica la regla recordada |
 | `Intro` en el campo del enlace | Ir a la lista de navegadores |
+| `Ctrl+L` | Ir al campo del enlace |
 | `Ctrl+,` | Abrir las preferencias |
 
 Si se abren varios enlaces a la vez, el selector los muestra uno detrás de
@@ -131,6 +137,33 @@ Para `https://github.com/valenciaj/gnome-browser-selector/pulls`:
 | github.com/valenciaj/gnome-browser-selector/… | prefijo `github.com/valenciaj/gnome-browser-selector` |
 
 Las reglas se pueden editar después en las preferencias.
+
+# Icono de la barra superior
+
+Un icono en la barra superior permite abrir un enlace sin esperar a que lo abra
+otra aplicación: uno que escribas o uno que acabes de copiar.
+
+- **Clic izquierdo** muestra su menú:
+  - **Abrir un enlace…** abre el selector. Si en el portapapeles hay un enlace
+    (una URL, un host como `github.com/valenciaj` o un texto con un enlace
+    `https://…` dentro), aparece ya rellenado y con la lista de navegadores
+    seleccionada, de modo que `1`…`9` lo abren al momento. Si no, escribe o
+    pega el enlace.
+  - **Preferencias** abre las preferencias.
+  - **Ocultar el icono** quita el icono, también en las próximas sesiones. Se
+    vuelve a activar en *Preferencias → General → Barra superior*.
+- **Doble clic** o **clic central**: lo mismo que *Abrir un enlace…*.
+
+![El selector abierto desde el icono de la barra superior, con el enlace copiado](../screenshots/es/selector-clipboard.png)
+
+`make install` lo activa y, desde entonces, se inicia con cada sesión. En GNOME
+el icono lo muestra la extensión *AppIndicator* (*Ubuntu AppIndicators* en
+Ubuntu, activada por defecto). GNOME desactiva las extensiones mientras la
+pantalla está bloqueada; el icono vuelve solo al desbloquearla.
+
+*Abrir un enlace…* está también en el menú del lanzador (clic derecho en el
+icono de la aplicación en el dock o en la cuadrícula de aplicaciones), y
+`gnome-browser-selector --ask` hace lo mismo desde una terminal.
 
 # Reglas
 
@@ -236,6 +269,8 @@ La ventana de preferencias se abre con el botón del engranaje del selector
 - **Quitar siempre los parámetros de rastreo**: `utm_*`, `fbclid`, `gclid` y
   similares se eliminan antes de aplicar las reglas y abrir.
 - **Marcar «Recordar esta elección» por defecto** en el selector.
+- **Barra superior**: muestra u oculta el [icono de la barra
+  superior](#icono-de-la-barra-superior), ahora y al iniciar sesión.
 - **Fichero de configuración**: dónde se guardan los ajustes, con un botón para
   abrirlo en un editor de texto.
 
@@ -358,6 +393,7 @@ gnome-browser-selector [OPTIONS] [URL]...
 | `--unset-default` | Restaurar el navegador predeterminado anterior |
 | `--config-path` | Mostrar la ruta del fichero de configuración |
 | `--preferences` | Abrir la ventana de preferencias |
+| `--tray` | Mostrar el icono en la barra superior (sustituye al que esté en marcha) |
 | `-h`, `--help` / `-V`, `--version` | Ayuda y versión |
 
 - Las URL pueden ser completas (`https://…`), dominios sueltos (`example.com`,
@@ -365,7 +401,10 @@ gnome-browser-selector [OPTIONS] [URL]...
   (`./index.html`).
 - Con varias URL, cada una sigue su propio camino (regla o selector).
 - Sin URL se abren las preferencias; con `--ask` y sin URL, aparece el selector
-  con el campo del enlace vacío para pegar uno.
+  con el enlace del portapapeles, o con el campo vacío para escribir o pegar
+  uno.
+- `--tray` sigue en marcha hasta que se oculta el icono o se desactiva en las
+  preferencias; es lo que ejecuta la sesión al iniciarse.
 - Cuando una regla coincide ni siquiera se inicializa GTK, así que los enlaces
   se abren al instante, y funciona también sin sesión gráfica (por ejemplo, por
   SSH).
@@ -467,6 +506,13 @@ coincide.
 
 **El selector no aparece nunca.** Comprueba que es el navegador predeterminado
 (*Preferencias → General*, o `xdg-settings get default-web-browser`).
+
+**El icono de la barra superior no aparece.** En GNOME necesita la extensión
+AppIndicator: comprueba que está activada en la aplicación *Extensiones* (en
+Ubuntu, *Ubuntu AppIndicators*; en otras distribuciones, instala *AppIndicator
+and KStatusNotifierItem Support*). Revisa también *Preferencias → General →
+Barra superior* y ejecuta `gnome-browser-selector --tray` en una terminal para
+ver si da algún error.
 
 **Falta un navegador en la lista.** Necesita un lanzador (fichero `.desktop`)
 que acepte URL: registrado para `x-scheme-handler/https`, o de la categoría

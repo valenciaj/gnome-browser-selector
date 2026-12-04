@@ -42,6 +42,10 @@ pub struct Popup {
     position: Cell<usize>,
     initial: InitialOptions,
     remember_by_default: Cell<bool>,
+    strip_tracking: Cell<bool>,
+    /// The current URL is empty: offer the one in the clipboard once the
+    /// window has the focus (Wayland only lets focused windows read it).
+    clipboard_pending: Cell<bool>,
 }
 
 impl Popup {
@@ -154,6 +158,8 @@ impl Popup {
             total,
             position: Cell::new(0),
             remember_by_default: Cell::new(config.general.remember_by_default),
+            strip_tracking: Cell::new(config.general.strip_tracking),
+            clipboard_pending: Cell::new(false),
             initial,
         });
         popup.fill_list();
@@ -186,6 +192,7 @@ impl Popup {
         let (catalog, _) = crate::browsers::Catalog::load(&config);
         *self.entries.borrow_mut() = catalog.visible().cloned().collect();
         self.remember_by_default.set(config.general.remember_by_default);
+        self.strip_tracking.set(config.general.strip_tracking);
         self.fill_list();
         if let Some(row) = self.list.row_at_index(0) {
             gtk::prelude::GtkWindowExt::set_focus(&self.window, Some(&row));
@@ -220,6 +227,13 @@ impl Popup {
         let p = self.clone();
         self.remember_row.connect_active_notify(move |_| p.update_scope_visibility());
 
+        let p = self.clone();
+        self.window.connect_is_active_notify(move |w| {
+            if w.is_active() {
+                p.offer_clipboard();
+            }
+        });
+
         // Enter in the URL field moves to the browser list.
         let p = self.clone();
         self.url_row.connect_entry_activated(move |_| {
@@ -246,6 +260,36 @@ impl Popup {
         self.window.add_controller(key);
     }
 
+    /// Fills an empty URL field with the link in the clipboard, if any.
+    fn offer_clipboard(self: &Rc<Self>) {
+        if !self.clipboard_pending.replace(false) || !self.url_row.text().is_empty() {
+            return;
+        }
+        let clipboard = WidgetExt::display(&self.window).clipboard();
+        #[cfg(feature = "screenshots")]
+        if let Ok(text) = std::env::var("GBS_SHOT_CLIPBOARD") {
+            clipboard.set_text(&text);
+        }
+        let p = self.clone();
+        glib::spawn_future_local(async move {
+            let Ok(Some(text)) = clipboard.read_text_future().await else { return };
+            let Some(mut url) = urlutil::url_in_text(&text) else { return };
+            // Typed something meanwhile, or moved on.
+            if !p.url_row.text().is_empty() || !p.window.is_visible() {
+                return;
+            }
+            if p.strip_tracking.get() {
+                url = urlutil::strip_tracking(&url);
+            }
+            p.url_row.set_text(&url);
+            p.url_row.set_title(tr!("Link (from the clipboard)"));
+            // Ready to choose with 1–9; Ctrl+L goes back to the field.
+            if let Some(row) = p.list.row_at_index(0) {
+                gtk::prelude::GtkWindowExt::set_focus(&p.window, Some(&row));
+            }
+        });
+    }
+
     fn key_pressed(&self, keyval: gtk::gdk::Key, mods: gtk::gdk::ModifierType) -> glib::Propagation {
         use gtk::gdk::{Key, ModifierType};
         let in_text = gtk::prelude::GtkWindowExt::focus(&self.window).is_some_and(|w| w.is::<gtk::Text>());
@@ -254,6 +298,10 @@ impl Popup {
 
         if keyval == Key::Escape {
             self.advance();
+            return glib::Propagation::Stop;
+        }
+        if ctrl && (keyval == Key::l || keyval == Key::L) {
+            self.url_row.grab_focus();
             return glib::Propagation::Stop;
         }
         if ctrl && (keyval == Key::c || keyval == Key::C) {
@@ -290,6 +338,7 @@ impl Popup {
         };
         self.position.set(self.position.get() + 1);
         self.url_row.set_text(&url);
+        self.url_row.set_title(tr!("Link"));
         self.url_row.remove_css_class("error");
         self.private_row.set_active(self.initial.private);
         self.window_row.set_active(self.initial.new_window);
@@ -299,6 +348,9 @@ impl Popup {
         if !self.window.is_visible() {
             self.window.present();
         }
+        // (An empty URL only comes alone, from `--ask` without URLs, so the
+        // window is about to be activated.)
+        self.clipboard_pending.set(url.is_empty());
         // Focus the list so that 1-9 work right away (the URL field when
         // there is no URL yet).
         let target: Option<gtk::Widget> = if url.is_empty() {

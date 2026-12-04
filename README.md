@@ -27,6 +27,8 @@ Written in Rust with GTK 4 and libadwaita. Available in English and Spanish.
 - **Rules** by domain (with wildcards), by URL prefix (e.g. a GitHub user or
   organisation) or by regular expression, with private mode and new tab or
   window.
+- **Top bar icon** to open a link you type or have just copied (it is taken
+  from the clipboard), or the preferences.
 - Selector window: editable URL with tracking parameter removal, keys **1–9**,
   **Ctrl+C** to copy the link instead of opening it, **Esc** to cancel, and
   **"Remember this choice"** for the domain or a URL prefix.
@@ -46,14 +48,17 @@ sudo apt install build-essential libgtk-4-dev libadwaita-1-dev
 # Rust ≥ 1.88 (https://rustup.rs)
 ```
 
-Build, install in `~/.local` and make it the default web browser:
+Build, install in `~/.local`, make it the default web browser and show its
+icon in the top bar:
 
 ```sh
 make install
 make install-desktop-shortcut   # optional: launcher on the desktop
 ```
 
-The previous default browser is remembered; `make uninstall` restores it.
+The previous default browser is remembered; `make uninstall` restores it. In
+GNOME the top bar icon needs the AppIndicator extension (enabled by default in
+Ubuntu).
 
 Other targets: `make test`, `make check` (tests, rustfmt and clippy),
 `make manual` (PDF manuals, needs pandoc and XeLaTeX), `make screenshots`,
@@ -62,12 +67,15 @@ Other targets: `make test`, `make check` (tests, rustfmt and clippy),
 ## Usage
 
 Click a link in any application and the selector appears (or a rule applies).
+To open a link yourself, copy it and choose **Open a Link…** in the top bar
+icon: the selector comes up with the copied link filled in.
 
 | Key | Action |
 |---|---|
 | `1` … `9` | Open with that entry |
 | Arrows + `Enter` | Move and open |
 | `Ctrl+C` | Copy the link and close |
+| `Ctrl+L` | Go to the link field |
 | `Esc` | Cancel (or go to the next link) |
 | `Alt+P` / `Alt+N` / `Alt+R` / `Alt+A` | Private / new window / remember / apply to |
 | `Ctrl+,` | Preferences |
@@ -94,10 +102,11 @@ gnome-browser-selector [OPTIONS] [URL]...
       --unset-default  Restore the previous default web browser
       --config-path    Show the path of the configuration file
       --preferences    Open the preferences window
+      --tray           Show the icon in the top bar
 ```
 
-Without URLs the preferences are opened; `--ask` without URLs shows an empty
-selector to paste a link.
+Without URLs the preferences are opened; `--ask` without URLs shows the
+selector with the link in the clipboard, or an empty field to type one.
 
 ## Rules
 

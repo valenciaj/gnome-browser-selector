@@ -29,3 +29,5 @@ jobs:
           sudo apt-get install -y --no-install-recommends desktop-file-utils
           sed 's|@BINDIR@|/usr/bin|' data/es.valenciaj.BrowserSelector.desktop.in > /tmp/t.desktop
           desktop-file-validate /tmp/t.desktop
+          sed 's|@BINDIR@|/usr/bin|' data/es.valenciaj.BrowserSelector-tray.desktop.in > /tmp/tray.desktop
+          desktop-file-validate /tmp/tray.desktop

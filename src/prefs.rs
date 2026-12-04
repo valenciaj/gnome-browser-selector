@@ -14,6 +14,7 @@ use crate::browsers::{Catalog, Entry, Family, Target};
 use crate::config::{self, Config, EntryOverride, InstanceConfig, OpenIn, RuleConfig, RuleKind};
 use crate::default_browser;
 use crate::rules::{self, Rule};
+use crate::tray;
 use crate::urlutil;
 
 /// Which control of a list row should get the focus back after the list is
@@ -142,6 +143,19 @@ impl Prefs {
         g.add(&remember_row);
         general.add(&g);
 
+        let g = group(tr!("Top Bar"), None);
+        let tray_row = adw::SwitchRow::builder()
+            .title(tr!("Show icon in the top bar"))
+            .subtitle(if tray::host_available() {
+                tr!("To open a typed or copied link, or the preferences. Also starts at login.")
+            } else {
+                tr!("GNOME needs the AppIndicator extension to show it.")
+            })
+            .active(tray::autostart_enabled())
+            .build();
+        g.add(&tray_row);
+        general.add(&g);
+
         let g = group(
             tr!("Configuration File"),
             Some(tr!("Changes made here are saved immediately. Comments inside entries, instances and \
@@ -241,6 +255,8 @@ impl Prefs {
             let v = r.is_active();
             p.update(|c| c.general.remember_by_default = v);
         });
+        let p = prefs.clone();
+        tray_row.connect_active_notify(move |r| p.set_tray(r.is_active()));
         let p = prefs.clone();
         open_button.connect_clicked(move |_| p.open_file());
         let p = prefs.clone();
@@ -383,6 +399,15 @@ impl Prefs {
             self.toast(&format!("{e:#}"));
         }
         self.refresh_default();
+    }
+
+    /// Shows or hides the top bar icon, now and at login. (A running icon
+    /// quits by itself when it is disabled.)
+    fn set_tray(&self, show: bool) {
+        let result = tray::set_autostart(show).and_then(|()| if show { tray::start() } else { Ok(()) });
+        if let Err(e) = result {
+            self.toast(&format!("{e:#}"));
+        }
     }
 
     fn open_file(&self) {

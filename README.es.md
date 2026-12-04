@@ -27,6 +27,8 @@ Escrito en Rust con GTK 4 y libadwaita. Disponible en inglés y en español.
 - **Reglas** por dominio (con comodines), por prefijo de URL (por ejemplo, un
   usuario u organización de GitHub) o por expresión regular, con modo privado y
   pestaña o ventana nueva.
+- **Icono en la barra superior** para abrir un enlace que escribas o que
+  acabes de copiar (lo toma del portapapeles), o las preferencias.
 - Ventana de selección: URL editable con limpieza de parámetros de rastreo,
   teclas **1–9**, **Ctrl+C** para copiar el enlace en lugar de abrirlo, **Esc**
   para cancelar y **«Recordar esta elección»** para el dominio o un prefijo de
@@ -47,7 +49,8 @@ sudo apt install build-essential libgtk-4-dev libadwaita-1-dev
 # Rust ≥ 1.88 (https://rustup.rs)
 ```
 
-Compilar, instalar en `~/.local` y registrarlo como navegador predeterminado:
+Compilar, instalar en `~/.local`, registrarlo como navegador predeterminado y
+mostrar su icono en la barra superior:
 
 ```sh
 make install
@@ -55,6 +58,8 @@ make install-desktop-shortcut   # opcional: acceso directo en el escritorio
 ```
 
 El navegador predeterminado anterior se guarda; `make uninstall` lo restaura.
+En GNOME el icono de la barra superior necesita la extensión AppIndicator
+(activada por defecto en Ubuntu).
 
 Otros objetivos: `make test`, `make check` (tests, rustfmt y clippy),
 `make manual` (manuales en PDF, requiere pandoc y XeLaTeX), `make screenshots`,
@@ -63,13 +68,16 @@ Otros objetivos: `make test`, `make check` (tests, rustfmt y clippy),
 ## Uso
 
 Al pulsar un enlace en cualquier aplicación aparece el selector (o se aplica
-una regla).
+una regla). Para abrir tú un enlace, cópialo y elige **Abrir un enlace…** en el
+icono de la barra superior: el selector aparece con el enlace copiado ya
+puesto.
 
 | Tecla | Acción |
 |---|---|
 | `1` … `9` | Abrir con esa entrada |
 | Flechas + `Intro` | Moverse y abrir |
 | `Ctrl+C` | Copiar el enlace y cerrar |
+| `Ctrl+L` | Ir al campo del enlace |
 | `Esc` | Cancelar (o pasar al siguiente enlace) |
 | `Alt+P` / `Alt+N` / `Alt+R` / `Alt+A` | Privado / ventana nueva / recordar / aplicar a |
 | `Ctrl+,` | Preferencias |
@@ -96,10 +104,11 @@ gnome-browser-selector [OPTIONS] [URL]...
       --unset-default  Restaurar el navegador predeterminado anterior
       --config-path    Mostrar la ruta del fichero de configuración
       --preferences    Abrir la ventana de preferencias
+      --tray           Mostrar el icono en la barra superior
 ```
 
-Sin URL se abren las preferencias; `--ask` sin URL muestra el selector vacío
-para pegar un enlace.
+Sin URL se abren las preferencias; `--ask` sin URL muestra el selector con el
+enlace del portapapeles, o con el campo vacío para escribir uno.
 
 ## Reglas
 

@@ -5,6 +5,21 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.6.0] - 2026-12-04
+
+### Added
+
+- Top bar icon (in GNOME, through the AppIndicator extension) with **Open a
+  Link…**, **Preferences** and **Hide Icon**; double or middle click opens a
+  link too. It starts at login and is turned on and off in *Preferences →
+  General → Top Bar*. `make install` turns it on; `--tray` runs it.
+- The selector opened without a link (from the icon, the launcher's *Open a
+  Link…* or `--ask`) fills in the link found in the clipboard: a URL, a host
+  such as `github.com/valenciaj`, or the first `http(s)://` link inside some
+  copied text.
+- `Ctrl+L` in the selector goes to the link field.
+- Symbolic application icon.
+
 ## [0.5.0] - 2026-12-02
 
 ### Added
@@ -95,6 +110,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - TOML configuration in `~/.config/gnome-browser-selector/config.toml`.
 - `Makefile` to install in `~/.local` and register the default browser.
 
+[0.6.0]: https://github.com/valenciaj/gnome-browser-selector/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/valenciaj/gnome-browser-selector/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/valenciaj/gnome-browser-selector/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/valenciaj/gnome-browser-selector/compare/v0.2.1...v0.3.0
