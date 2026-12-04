@@ -73,6 +73,10 @@ pub fn start() -> Result<()> {
 /// Whether something can show the icon (GNOME needs the AppIndicator
 /// extension).
 pub fn host_available() -> bool {
+    #[cfg(feature = "screenshots")]
+    if std::env::var_os("GBS_SHOT_TRAY_HOST").is_some() {
+        return true;
+    }
     let Ok(bus) = gio::bus_get_sync(gio::BusType::Session, gio::Cancellable::NONE) else { return false };
     bus.call_sync(
         Some("org.freedesktop.DBus"),

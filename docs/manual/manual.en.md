@@ -38,8 +38,9 @@ From the project directory:
 make install
 ```
 
-This builds the program, installs it in `~/.local` (no root needed) and makes
-it the **default web browser**. The browser that was the default until then is
+This builds the program, installs it in `~/.local` (no root needed), makes it
+the **default web browser** and shows its [icon in the top
+bar](#top-bar-icon). The browser that was the default until then is
 remembered, so that it can be restored later.
 
 To also get a launcher on the desktop:
@@ -54,7 +55,8 @@ make install-desktop-shortcut
 make uninstall
 ```
 
-The previous default browser is restored and the installed files are removed.
+The previous default browser is restored, and the installed files and the top
+bar icon are removed.
 Your configuration (`~/.config/gnome-browser-selector`) is kept.
 
 # First steps
@@ -64,6 +66,8 @@ Your configuration (`~/.config/gnome-browser-selector`) is kept.
 3. Press the number of the browser you want, or click it.
 4. Tick **Remember this choice** when a site should always open in the same
    place: next time it opens directly, without asking.
+5. To open a link yourself, copy it and choose **Open a Link…** in the top bar
+   icon.
 
 Run `gnome-browser-selector --list` to see the browsers and profiles that were
 detected, and open the preferences (from the application menu, or with
@@ -78,7 +82,9 @@ options.
 
 - **Link**: the URL that is going to be opened. It can be edited before
   choosing. When it contains tracking parameters (`utm_*`, `fbclid`,
-  `gclid`…), a button next to it removes them.
+  `gclid`…), a button next to it removes them. When the selector is opened
+  without a link (from the top bar icon or with `--ask`), the link in the
+  clipboard is filled in: the field then reads *Link (from the clipboard)*.
 - **Browser list**: each row is a browser, a profile or a custom instance. The
   first nine have a number: press it to open the link there.
 - **Private / incognito mode**: opens the link in a private window.
@@ -104,6 +110,7 @@ copies the link to the clipboard instead of opening it.
 | `Alt+R` | Remember this choice on/off |
 | `Alt+A` | Choose what the remembered rule applies to |
 | `Enter` in the link field | Go to the browser list |
+| `Ctrl+L` | Go to the link field |
 | `Ctrl+,` | Open the preferences |
 
 When several links are opened at once, the selector shows them one after
@@ -126,6 +133,32 @@ For `https://github.com/valenciaj/gnome-browser-selector/pulls`:
 | github.com/valenciaj/gnome-browser-selector/… | prefix `github.com/valenciaj/gnome-browser-selector` |
 
 The rules can be edited afterwards in the preferences.
+
+# Top bar icon
+
+An icon in the top bar opens a link without waiting for another application
+to open it: one you type, or one you have just copied.
+
+- **Left click** shows its menu:
+  - **Open a Link…** opens the selector. If the clipboard holds a link (a URL,
+    a host such as `github.com/valenciaj`, or some text with an `https://…`
+    link inside), it is already filled in and the browser list has the focus,
+    so `1`…`9` open it right away. Otherwise type or paste the link.
+  - **Preferences** opens the preferences.
+  - **Hide Icon** removes the icon, also from the next sessions. Turn it back
+    on in *Preferences → General → Top Bar*.
+- **Double click** or **middle click**: the same as *Open a Link…*.
+
+![The selector opened from the top bar icon, with the copied link](../screenshots/en/selector-clipboard.png)
+
+`make install` turns it on, and from then on it starts with every session. In
+GNOME the icon is shown by the *AppIndicator* extension (*Ubuntu
+AppIndicators* in Ubuntu, enabled by default). GNOME turns extensions off while
+the screen is locked; the icon comes back by itself when it is unlocked.
+
+*Open a Link…* is also in the launcher's menu (right click on the application
+icon in the dock or the application grid), and `gnome-browser-selector --ask`
+does the same from a terminal.
 
 # Rules
 
@@ -228,6 +261,8 @@ The preferences window is opened from the gear button of the selector
 - **Always remove tracking parameters**: `utm_*`, `fbclid`, `gclid` and
   similar parameters are removed before applying the rules and opening.
 - **Tick "Remember this choice" by default** in the selector.
+- **Top bar**: shows or hides the [top bar icon](#top-bar-icon), now and at
+  login.
 - **Configuration file**: where the settings are stored, with a button to
   open it in a text editor.
 
@@ -348,13 +383,17 @@ gnome-browser-selector [OPTIONS] [URL]...
 | `--unset-default` | Restore the previous default web browser |
 | `--config-path` | Show the path of the configuration file |
 | `--preferences` | Open the preferences window |
+| `--tray` | Show the icon in the top bar (replaces a running one) |
 | `-h`, `--help` / `-V`, `--version` | Help and version |
 
 - URLs can be complete (`https://…`), bare domains (`example.com`, opened with
   `https://`; `localhost` with `http://`) or local files (`./index.html`).
 - With several URLs, each one is handled on its own (rule or selector).
 - Without URLs the preferences are opened; with `--ask` and no URL, the
-  selector appears with an empty link field to paste one.
+  selector appears with the link in the clipboard, or an empty field to type
+  or paste one.
+- `--tray` keeps running until the icon is hidden or turned off in the
+  preferences; it is what the session runs at login.
 - When a rule matches, GTK is not even initialised, so links open instantly
   and it also works without a graphical session (for example over SSH).
 - Exit status: `0` on success, `1` if a link could not be opened, `2` for
@@ -453,6 +492,12 @@ Translations are gettext catalogues in the `po/` directory of the project.
 
 **The selector does not appear at all.** Check that it is the default browser
 (*Preferences → General*, or `xdg-settings get default-web-browser`).
+
+**The top bar icon does not appear.** In GNOME it needs the AppIndicator
+extension: check that it is enabled in the *Extensions* application (in Ubuntu,
+*Ubuntu AppIndicators*; elsewhere, install *AppIndicator and KStatusNotifierItem
+Support*). Check also *Preferences → General → Top Bar*, and run
+`gnome-browser-selector --tray` in a terminal to see any error.
 
 **A browser is missing from the list.** It needs a launcher (`.desktop` file)
 that accepts URLs: either registered for `x-scheme-handler/https`, or in the

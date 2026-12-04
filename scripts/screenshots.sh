@@ -63,6 +63,11 @@ desktop chromium "Chromium" "/usr/bin/chromium %U" chromium "$MIME"
 mkdir -p "$CONF/gtk-4.0"
 printf '[Settings]\ngtk-enable-animations=0\n' >"$CONF/gtk-4.0/settings.ini"
 
+# The top bar icon is on.
+mkdir -p "$CONF/autostart"
+sed 's|@BINDIR@|/usr/bin|' "$ROOT/data/es.valenciaj.BrowserSelector-tray.desktop.in" \
+    >"$CONF/autostart/es.valenciaj.BrowserSelector-tray.desktop"
+
 cat >"$CONF/mimeapps.list" <<'EOF'
 [Default Applications]
 x-scheme-handler/http=google-chrome.desktop
@@ -166,7 +171,7 @@ capture() {
 
     env -i PATH="$PATH" HOME="$H" XDG_CONFIG_HOME="$CONF" XDG_DATA_HOME="$H/.local/share" \
         XDG_DATA_DIRS="$SYS" XDG_RUNTIME_DIR="$WORK" GDK_BACKEND=broadway \
-        BROADWAY_DISPLAY=":$DISPLAY_NUM" GTK_A11Y=none "${locale[@]}" "${vars[@]}" \
+        BROADWAY_DISPLAY=":$DISPLAY_NUM" GTK_A11Y=none GBS_SHOT_TRAY_HOST=1 "${locale[@]}" "${vars[@]}" \
         timeout 15 "$BIN" "$@" >"$WORK/app.log" 2>&1 &
     local app=$!
     sleep "${SHOT_WAIT:-4}"
@@ -185,6 +190,9 @@ for lang in ${SHOT_LANGS:-en es}; do
     echo "Screenshots ($lang):"
     demo_data "$lang"
     shot "$lang" selector 700 1100 -- --ask "$URL"
+    # Opened from the top bar icon, with a link copied from some text.
+    shot "$lang" selector-clipboard 700 1100 \
+        "GBS_SHOT_CLIPBOARD=Notes: https://github.com/valenciaj/dotfiles/issues." -- --ask
     shot "$lang" prefs-general 900 1100 GBS_SHOT_PAGE=general -- --preferences
     shot "$lang" prefs-browsers 900 1300 GBS_SHOT_PAGE=browsers -- --preferences
     shot "$lang" prefs-rules 900 1100 GBS_SHOT_PAGE=rules \
