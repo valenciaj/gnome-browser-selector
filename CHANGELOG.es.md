@@ -5,6 +5,22 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/);
 el proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.6.0] - 2026-12-04
+
+### Añadido
+
+- Icono en la barra superior (en GNOME, mediante la extensión AppIndicator) con
+  **Abrir un enlace…**, **Preferencias** y **Ocultar el icono**; el doble clic
+  o el clic central también abren un enlace. Se inicia con la sesión y se
+  activa o desactiva en *Preferencias → General → Barra superior*.
+  `make install` lo activa; `--tray` lo ejecuta.
+- El selector abierto sin enlace (desde el icono, desde *Abrir un enlace…* del
+  lanzador o con `--ask`) se rellena con el enlace que haya en el portapapeles:
+  una URL, un host como `github.com/valenciaj` o el primer enlace
+  `http(s)://` de un texto copiado.
+- `Ctrl+L` en el selector lleva al campo del enlace.
+- Icono simbólico de la aplicación.
+
 ## [0.5.0] - 2026-12-02
 
 ### Añadido
@@ -98,6 +114,7 @@ el proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 - `Makefile` para instalar en `~/.local` y registrar el navegador
   predeterminado.
 
+[0.6.0]: https://github.com/valenciaj/gnome-browser-selector/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/valenciaj/gnome-browser-selector/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/valenciaj/gnome-browser-selector/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/valenciaj/gnome-browser-selector/compare/v0.2.1...v0.3.0

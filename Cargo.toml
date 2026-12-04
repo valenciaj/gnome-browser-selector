@@ -1,6 +1,6 @@
 [package]
 name = "gnome-browser-selector"
-version = "0.5.0"
+version = "0.6.0"
 edition = "2024"
 rust-version = "1.88"
 description = "Choose which browser, profile or instance opens each link in GNOME"
