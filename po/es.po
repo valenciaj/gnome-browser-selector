@@ -5,7 +5,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: gnome-browser-selector\n"
-"PO-Revision-Date: 2026-12-02 00:00+0100\n"
+"PO-Revision-Date: 2026-12-04 00:00+0100\n"
 "Last-Translator: Javier Valencia\n"
 "Language-Team: Spanish\n"
 "Language: es\n"
@@ -589,3 +589,54 @@ msgstr "✘ No coincide"
 
 msgid "{kind} \"{pattern}\""
 msgstr "{kind} «{pattern}»"
+
+msgid "Browser Selector"
+msgstr "Selector de navegador"
+
+msgid "GNOME needs the AppIndicator extension to show it."
+msgstr "GNOME necesita la extensión AppIndicator para mostrarlo."
+
+msgid "Link (from the clipboard)"
+msgstr "Enlace (del portapapeles)"
+
+msgid "Open a link or the preferences"
+msgstr "Abrir un enlace o las preferencias"
+
+msgid "Show icon in the top bar"
+msgstr "Mostrar el icono en la barra superior"
+
+msgid "Show the icon in the top bar (replaces a running one)"
+msgstr "Mostrar el icono en la barra superior (sustituye al que esté en marcha)"
+
+msgid "To open a typed or copied link, or the preferences. Also starts at login."
+msgstr "Para abrir un enlace escrito o copiado, o las preferencias. También se inicia al entrar en la sesión."
+
+msgid "Top Bar"
+msgstr "Barra superior"
+
+msgid "_Hide Icon"
+msgstr "_Ocultar el icono"
+
+msgid "_Open a Link…"
+msgstr "_Abrir un enlace…"
+
+msgid "_Preferences"
+msgstr "_Preferencias"
+
+msgid "another top bar icon is running and did not quit"
+msgstr "hay otro icono de la barra superior en marcha y no se ha cerrado"
+
+msgid "could not find the program's path"
+msgstr "no se ha podido averiguar la ruta del programa"
+
+msgid "could not open {path}"
+msgstr "no se ha podido abrir {path}"
+
+msgid "could not write {path}"
+msgstr "no se ha podido escribir {path}"
+
+msgid "the top bar cannot show icons yet; in GNOME it needs the AppIndicator extension"
+msgstr "la barra superior aún no puede mostrar iconos; en GNOME hace falta la extensión AppIndicator"
+
+msgid "could not create the top bar icon: {error}"
+msgstr "no se ha podido crear el icono de la barra superior: {error}"

@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Browser Selector (top bar icon)
+Name[es]=Selector de navegador (icono de la barra superior)
+Comment=Open a typed or copied link, or the preferences, from the top bar
+Comment[es]=Abre un enlace escrito o copiado, o las preferencias, desde la barra superior
+Exec=@BINDIR@/gnome-browser-selector --tray
+Icon=es.valenciaj.BrowserSelector
+Terminal=false
+NoDisplay=true
+X-GNOME-Autostart-enabled=true

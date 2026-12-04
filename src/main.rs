@@ -10,6 +10,7 @@ mod launch;
 mod popup;
 mod prefs;
 mod rules;
+mod tray;
 mod urlutil;
 
 use std::process::ExitCode;
@@ -82,6 +83,10 @@ struct Cli {
     #[arg(long, exclusive = true)]
     preferences: bool,
 
+    /// Show the icon in the top bar (replaces a running one)
+    #[arg(long, exclusive = true)]
+    tray: bool,
+
     /// Print help
     #[arg(short, long, action = clap::ArgAction::Help)]
     help: Option<bool>,
@@ -99,6 +104,7 @@ enum Action {
     UnsetDefault,
     List,
     Preferences,
+    Tray,
     /// Open URLs (rules, `--browser` or the selector).
     Open,
 }
@@ -113,6 +119,8 @@ impl Cli {
             Action::UnsetDefault
         } else if self.list {
             Action::List
+        } else if self.tray {
+            Action::Tray
         } else if self.preferences || (self.urls.is_empty() && !self.ask && !self.dry_run) {
             // No URLs and nothing else to do (e.g. started from the app grid).
             Action::Preferences
@@ -192,6 +200,15 @@ fn main() -> ExitCode {
         }
         app::run(app::Mode::Preferences);
         return ExitCode::SUCCESS;
+    }
+    if action == Action::Tray {
+        return match tray::run() {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(e) => {
+                error(format!("{e:#}"));
+                ExitCode::FAILURE
+            }
+        };
     }
     if matches!(action, Action::SetDefault | Action::UnsetDefault) {
         let result = if action == Action::SetDefault {
@@ -374,6 +391,7 @@ mod tests {
         assert_eq!(action(&["--unset-default"]), Action::UnsetDefault);
         assert_eq!(action(&["--config-path"]), Action::ConfigPath);
         assert_eq!(action(&["--list"]), Action::List);
+        assert_eq!(action(&["--tray"]), Action::Tray);
         assert_eq!(action(&["--ask"]), Action::Open);
         assert_eq!(action(&["https://a.com"]), Action::Open);
         assert_eq!(action(&["-n", "a.com"]), Action::Open);
@@ -387,6 +405,7 @@ mod tests {
         };
         assert!(parse(&["--set-default", "a.com"]).is_err());
         assert!(parse(&["--list", "--preferences"]).is_err());
+        assert!(parse(&["--tray", "a.com"]).is_err());
         assert!(parse(&["--ask", "-b", "x"]).is_err());
     }
 }

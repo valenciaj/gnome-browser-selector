@@ -71,6 +71,77 @@ pub fn normalize_arg(arg: &str) -> Result<String> {
     bail!(tr!("\"{arg}\" does not look like a URL or an existing file", arg = arg))
 }
 
+/// File extensions that make a bare "name.ext" a file name rather than a
+/// host, when guessing whether some copied text is a link.
+const FILE_EXTENSIONS: &[&str] = &[
+    "txt", "md", "toml", "json", "yaml", "yml", "xml", "csv", "log", "conf", "ini", "cfg", "rs", "py", "js",
+    "ts", "c", "h", "cpp", "go", "java", "rb", "php", "sh", "html", "htm", "css", "pdf", "png", "jpg",
+    "jpeg", "gif", "svg", "webp", "zip", "gz", "xz", "tar", "deb", "rpm", "iso", "doc", "docx", "odt", "xls",
+    "xlsx", "ods", "mp3", "mp4", "mkv", "lock", "desktop",
+];
+
+/// Finds a web link in some copied text: the whole text when it is a URL
+/// or a host name ("github.com/valenciaj"), otherwise the first `http(s)://`
+/// or `ftp://` link inside it. Local paths and file names are ignored.
+pub fn url_in_text(text: &str) -> Option<String> {
+    // Only look at the beginning of huge clipboard contents.
+    let text = match text.char_indices().nth(8192) {
+        Some((i, _)) => &text[..i],
+        None => text,
+    };
+    let trimmed = text.trim().trim_start_matches('<').trim_end_matches('>');
+    if !trimmed.is_empty() && !trimmed.chars().any(char::is_whitespace) {
+        if let Some(url) = web_url(trimmed) {
+            return Some(url);
+        }
+        if !has_scheme(trimmed)
+            && looks_like_host(trimmed)
+            && !looks_like_file_name(trimmed)
+            && let Ok(u) = Url::parse(&format!("https://{trimmed}"))
+        {
+            return Some(u.to_string());
+        }
+    }
+    text.split(char::is_whitespace).find_map(|word| {
+        let lower = word.to_ascii_lowercase();
+        let start = ["https://", "http://", "ftp://"].iter().filter_map(|s| lower.find(s)).min()?;
+        web_url(trim_link_end(&word[start..]))
+    })
+}
+
+/// `text` as a normalised http(s)/ftp URL with a host.
+fn web_url(text: &str) -> Option<String> {
+    let u = Url::parse(text).ok()?;
+    (matches!(u.scheme(), "http" | "https" | "ftp") && u.host_str().is_some_and(|h| !h.is_empty()))
+        .then(|| u.to_string())
+}
+
+/// Drops punctuation that usually follows a link in prose: "(see
+/// https://a.com/x)." → "https://a.com/x".
+fn trim_link_end(link: &str) -> &str {
+    let mut link = link;
+    loop {
+        let Some(last) = link.chars().last() else { return link };
+        let unbalanced = |open: char, close: char| {
+            last == close && link.matches(open).count() < link.matches(close).count()
+        };
+        if ".,;:!?'\"»>".contains(last) || unbalanced('(', ')') || unbalanced('[', ']') {
+            link = &link[..link.len() - last.len_utf8()];
+        } else {
+            return link;
+        }
+    }
+}
+
+/// "notes.txt", "Cargo.toml": a host-like word that is really a file name.
+fn looks_like_file_name(s: &str) -> bool {
+    if s.contains('/') {
+        return false;
+    }
+    let ext = s.rsplit('.').next().unwrap_or("").to_ascii_lowercase();
+    FILE_EXTENSIONS.contains(&ext.as_str()) || !ext.chars().all(|c| c.is_ascii_alphabetic())
+}
+
 fn has_scheme(s: &str) -> bool {
     // RFC 3986: scheme = ALPHA *( ALPHA / DIGIT / "+" / "-" / "." ) ":"
     let Some(idx) = s.find(':') else { return false };
@@ -176,6 +247,30 @@ mod tests {
         assert!(normalize_arg("hola mundo").is_err());
         assert!(normalize_arg("").is_err());
         assert!(normalize_arg("noesunaurl").is_err());
+    }
+
+    #[test]
+    fn finds_links_in_copied_text() {
+        let found = |t: &str| url_in_text(t);
+        assert_eq!(found("https://Example.com/a?b=1").as_deref(), Some("https://example.com/a?b=1"));
+        assert_eq!(found("  github.com/valenciaj\n").as_deref(), Some("https://github.com/valenciaj"));
+        assert_eq!(found("<https://a.com/x>").as_deref(), Some("https://a.com/x"));
+        assert_eq!(
+            found("Look at this (see https://a.com/x_(y)), it's great.").as_deref(),
+            Some("https://a.com/x_(y)")
+        );
+        assert_eq!(found("Link: http://a.com/p.").as_deref(), Some("http://a.com/p"));
+        assert_eq!(found("«https://a.com/»").as_deref(), Some("https://a.com/"));
+        assert_eq!(found("www.valenciaj.example").as_deref(), Some("https://www.valenciaj.example/"));
+        // Not web links.
+        assert_eq!(found("hello world"), None);
+        assert_eq!(found(""), None);
+        assert_eq!(found("Cargo.toml"), None);
+        assert_eq!(found("v1.2"), None);
+        assert_eq!(found("/home/user/file"), None);
+        assert_eq!(found("file:///etc/hosts"), None);
+        assert_eq!(found("mailto:someone@example.com"), None);
+        assert_eq!(found("just text with a.b inside"), None);
     }
 
     #[test]

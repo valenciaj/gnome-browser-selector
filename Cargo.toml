@@ -16,6 +16,7 @@ clap = { version = "4.6.10", features = ["derive"] }
 gio-unix = "0.22"
 gtk = { version = "0.11", package = "gtk4", features = ["v4_14"] }
 idna = "1.1.0"
+ksni = { version = "0.3", default-features = false, features = ["blocking", "async-io"] }
 libc = "0.2.191"
 regex = "1.13.2"
 serde = { version = "1.0.229", features = ["derive"] }
