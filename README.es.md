@@ -35,7 +35,8 @@ Escrito en Rust con GTK 4 y libadwaita. Disponible en inglés y en español.
   la URL.
 - **Preferencias** para ordenar (arrastrando o con las flechas), renombrar y
   ocultar entradas, gestionar instancias y reglas, probar qué regla se aplica a
-  una URL y fijar o restaurar el navegador predeterminado.
+  una URL y fijar o restaurar el navegador predeterminado. La página *Acerca
+  de* muestra la versión y los enlaces del proyecto.
 - Se puede usar desde la **línea de órdenes**, directamente o a través de
   `xdg-open`, `gio open`, `$BROWSER` y `sensible-browser`. Cuando una regla
   coincide, el enlace se abre al instante (ni siquiera se carga GTK).

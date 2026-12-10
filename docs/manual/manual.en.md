@@ -147,6 +147,7 @@ to open it: one you type, or one you have just copied.
   - **Preferences** opens the preferences.
   - **Hide Icon** removes the icon, also from the next sessions. Turn it back
     on in *Preferences → General → Top Bar*.
+  - The last line shows the installed version; it cannot be clicked.
 - **Double click** or **middle click**: the same as *Open a Link…*.
 
 ![The selector opened from the top bar icon, with the copied link](../screenshots/en/selector-clipboard.png)
@@ -300,6 +301,16 @@ and instances*).
 
 The rule editor checks the pattern while you type, explains the syntax of the
 chosen type and has its own test field.
+
+## About
+
+![About page](../screenshots/en/prefs-about.png)
+
+The application's name, developer, version and description. Click the version
+to copy it, for example to include it when reporting a problem. Below are
+links to the website, to report an issue, to the release notes and to this
+manual (they open in the browser), and the application ID, the versions of GTK
+and libadwaita in use and the license.
 
 # Browsers, profiles and instances
 

@@ -59,6 +59,10 @@ desktop brave-browser "Brave" "/usr/bin/brave-browser-stable %U" brave-browser "
 desktop brave-tor "Brave (Tor)" "/usr/bin/brave-browser-stable --tor %U" brave-browser
 desktop chromium "Chromium" "/usr/bin/chromium %U" chromium "$MIME"
 
+# The application's own icon, for the About page.
+install -Dm644 "$ROOT/data/icons/es.valenciaj.BrowserSelector.svg" \
+    "$H/.local/share/icons/hicolor/scalable/apps/es.valenciaj.BrowserSelector.svg"
+
 # No animations: the capture must not depend on timing.
 mkdir -p "$CONF/gtk-4.0"
 printf '[Settings]\ngtk-enable-animations=0\n' >"$CONF/gtk-4.0/settings.ini"
@@ -197,6 +201,7 @@ for lang in ${SHOT_LANGS:-en es}; do
     shot "$lang" prefs-browsers 900 1300 GBS_SHOT_PAGE=browsers -- --preferences
     shot "$lang" prefs-rules 900 1100 GBS_SHOT_PAGE=rules \
         GBS_SHOT_TEST_URL=https://github.com/valenciaj/dotfiles -- --preferences
+    shot "$lang" prefs-about 900 1300 GBS_SHOT_PAGE=about -- --preferences
     shot "$lang" rule-dialog 800 1100 GBS_SHOT_DIALOG=rule:0 -- --preferences
     shot "$lang" instance-dialog 800 1100 GBS_SHOT_DIALOG=instance:0 -- --preferences
 done

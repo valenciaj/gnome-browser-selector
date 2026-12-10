@@ -5,6 +5,22 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/);
 el proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.8.0] - 2026-12-10
+
+### Añadido
+
+- Página *Acerca de* en las preferencias: icono, nombre, desarrollador, versión
+  (al pulsarla se copia) y descripción; enlaces al sitio web, para informar de
+  un problema, a las notas de la versión y al manual de usuario; el ID de la
+  aplicación, las versiones de GTK y libadwaita en uso y la licencia.
+- El menú del icono de la barra superior termina con la versión instalada (no
+  se puede pulsar).
+
+### Cambiado
+
+- La ventana de preferencias es algo más ancha, para que quepan los nombres de
+  las cuatro páginas.
+
 ## [0.7.0] - 2026-12-10
 
 ### Añadido
@@ -128,6 +144,7 @@ el proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 - `Makefile` para instalar en `~/.local` y registrar el navegador
   predeterminado.
 
+[0.8.0]: https://github.com/valenciaj/gnome-browser-selector/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/valenciaj/gnome-browser-selector/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/valenciaj/gnome-browser-selector/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/valenciaj/gnome-browser-selector/compare/v0.4.0...v0.5.0
