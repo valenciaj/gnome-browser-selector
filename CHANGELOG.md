@@ -5,6 +5,20 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.8.0] - 2026-12-10
+
+### Added
+
+- *About* page in the preferences: icon, name, developer, version (click it to
+  copy it) and description; links to the website, to report an issue, to the
+  release notes and to the user manual; the application ID, the GTK and
+  libadwaita versions in use and the license.
+- The top bar icon's menu ends with the installed version (not clickable).
+
+### Changed
+
+- The preferences window is a little wider, so that the four page names fit.
+
 ## [0.7.0] - 2026-12-10
 
 ### Added
@@ -124,6 +138,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - TOML configuration in `~/.config/gnome-browser-selector/config.toml`.
 - `Makefile` to install in `~/.local` and register the default browser.
 
+[0.8.0]: https://github.com/valenciaj/gnome-browser-selector/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/valenciaj/gnome-browser-selector/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/valenciaj/gnome-browser-selector/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/valenciaj/gnome-browser-selector/compare/v0.4.0...v0.5.0
