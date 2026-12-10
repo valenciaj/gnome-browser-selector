@@ -282,7 +282,8 @@ La ventana de preferencias se abre con el botón del engranaje del selector
 
 - el interruptor la muestra u oculta en el selector (las ocultas pueden seguir
   usándose en reglas),
-- las flechas cambian el orden,
+- el orden se cambia arrastrando una fila por el asa de su izquierda (⠿) y
+  soltándola encima o debajo de otra, o con las flechas,
 - al pulsar una fila se le cambia el nombre (*Original* recupera el nombre
   detectado),
 - *Restablecer* recupera el orden, los nombres y la visibilidad originales.
@@ -297,9 +298,10 @@ perfiles e instancias*).
 ![Página Reglas](../screenshots/es/prefs-rules.png)
 
 - **Probar una URL** indica qué regla se aplicaría a un enlace.
-- Las reglas se reordenan con las flechas, se activan o desactivan con el
-  interruptor y se editan pulsando la fila. Un icono de aviso marca las reglas
-  con un patrón no válido o cuyo destino ya no existe.
+- Las reglas se reordenan arrastrando una fila por su asa o con las flechas,
+  se activan o desactivan con el interruptor y se editan pulsando la fila. Un
+  icono de aviso marca las reglas con un patrón no válido o cuyo destino ya no
+  existe.
 - Al eliminar una regla o una instancia, se puede deshacer desde la
   notificación que aparece.
 

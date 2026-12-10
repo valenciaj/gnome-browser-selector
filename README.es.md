@@ -33,9 +33,9 @@ Escrito en Rust con GTK 4 y libadwaita. Disponible en inglés y en español.
   teclas **1–9**, **Ctrl+C** para copiar el enlace en lugar de abrirlo, **Esc**
   para cancelar y **«Recordar esta elección»** para el dominio o un prefijo de
   la URL.
-- **Preferencias** para ordenar, renombrar y ocultar entradas, gestionar
-  instancias y reglas, probar qué regla se aplica a una URL y fijar o restaurar
-  el navegador predeterminado.
+- **Preferencias** para ordenar (arrastrando o con las flechas), renombrar y
+  ocultar entradas, gestionar instancias y reglas, probar qué regla se aplica a
+  una URL y fijar o restaurar el navegador predeterminado.
 - Se puede usar desde la **línea de órdenes**, directamente o a través de
   `xdg-open`, `gio open`, `$BROWSER` y `sensible-browser`. Cuando una regla
   coincide, el enlace se abre al instante (ni siquiera se carga GTK).
