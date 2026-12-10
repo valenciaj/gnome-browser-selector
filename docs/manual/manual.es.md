@@ -152,6 +152,7 @@ otra aplicación: uno que escribas o uno que acabes de copiar.
   - **Preferencias** abre las preferencias.
   - **Ocultar el icono** quita el icono, también en las próximas sesiones. Se
     vuelve a activar en *Preferencias → General → Barra superior*.
+  - La última línea muestra la versión instalada; no se puede pulsar.
 - **Doble clic** o **clic central**: lo mismo que *Abrir un enlace…*.
 
 ![El selector abierto desde el icono de la barra superior, con el enlace copiado](../screenshots/es/selector-clipboard.png)
@@ -309,6 +310,16 @@ perfiles e instancias*).
 
 El editor de reglas comprueba el patrón mientras escribes, explica la sintaxis
 del tipo elegido y tiene su propio campo de prueba.
+
+## Acerca de
+
+![Página Acerca de](../screenshots/es/prefs-about.png)
+
+El nombre de la aplicación, su desarrollador, la versión y la descripción. Al
+pulsar la versión se copia, por ejemplo para incluirla al informar de un
+problema. Debajo hay enlaces al sitio web, para informar de un problema, a las
+notas de la versión y a este manual (se abren en el navegador), y el ID de la
+aplicación, las versiones de GTK y libadwaita en uso y la licencia.
 
 # Navegadores, perfiles e instancias
 

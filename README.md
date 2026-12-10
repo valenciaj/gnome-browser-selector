@@ -34,7 +34,8 @@ Written in Rust with GTK 4 and libadwaita. Available in English and Spanish.
   **"Remember this choice"** for the domain or a URL prefix.
 - **Preferences** to reorder (by dragging or with the arrows), rename and hide
   entries, manage instances and rules, test which rule applies to a URL, and
-  set or restore the default browser.
+  set or restore the default browser. An *About* page shows the version and
+  the project's links.
 - Works from the **command line**, directly or through `xdg-open`, `gio open`,
   `$BROWSER` and `sensible-browser`. When a rule matches, links open instantly
   (GTK is not even loaded).
