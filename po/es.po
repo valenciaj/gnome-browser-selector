@@ -452,6 +452,9 @@ msgstr "Manual de usuario"
 msgid "Version copied to the clipboard"
 msgstr "Versión copiada al portapapeles"
 
+msgid "Version {version}"
+msgstr "Versión {version}"
+
 msgid "Website"
 msgstr "Sitio web"
 

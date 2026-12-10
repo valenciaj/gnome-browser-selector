@@ -192,6 +192,14 @@ impl ksni::Tray for Tray {
                 ..Default::default()
             }
             .into(),
+            MenuItem::Separator,
+            // Information only: it does nothing.
+            StandardItem {
+                label: tr!("Version {version}", version = env!("CARGO_PKG_VERSION")),
+                enabled: false,
+                ..Default::default()
+            }
+            .into(),
         ]
     }
 }
