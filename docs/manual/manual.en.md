@@ -274,7 +274,8 @@ The preferences window is opened from the gear button of the selector
 
 - the switch shows or hides it in the selector (hidden entries can still be
   used by rules),
-- the arrows change the order,
+- the order changes by dragging a row by the grip on its left (⠿) and
+  dropping it above or below another one, or with the arrows,
 - clicking a row renames it (*Original* restores the detected name),
 - *Reset* restores the original order, names and visibility.
 
@@ -288,9 +289,10 @@ and instances*).
 ![Rules page](../screenshots/en/prefs-rules.png)
 
 - **Test a URL** shows which rule would apply to a link.
-- The rule list can be reordered with the arrows, enabled or disabled with the
-  switch, and edited by clicking a row. A warning icon marks rules with an
-  invalid pattern or whose target no longer exists.
+- The rule list can be reordered by dragging a row by its grip or with the
+  arrows, enabled or disabled with the switch, and edited by clicking a row. A
+  warning icon marks rules with an invalid pattern or whose target no longer
+  exists.
 - Deleting a rule or an instance can be undone from the notification that
   appears.
 

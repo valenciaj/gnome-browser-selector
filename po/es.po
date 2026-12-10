@@ -128,11 +128,17 @@ msgstr "Navegador predeterminado restaurado: {id}"
 msgid "Default browser: {id}"
 msgstr "Navegador predeterminado: {id}"
 
+msgid "Delete"
+msgstr "Eliminar"
+
 msgid "Description (optional)"
 msgstr "Descripción (opcional)"
 
 msgid "Domain"
 msgstr "Dominio"
+
+msgid "Drag to reorder"
+msgstr "Arrastra para reordenar"
 
 msgid "Edit Instance"
 msgstr "Editar instancia"
@@ -190,6 +196,12 @@ msgstr "Listar los navegadores, perfiles e instancias disponibles"
 
 msgid "Make the selector the default web browser"
 msgstr "Registrar el selector como navegador predeterminado"
+
+msgid "Move down"
+msgstr "Bajar"
+
+msgid "Move up"
+msgstr "Subir"
 
 msgid "NAME"
 msgstr "NOMBRE"

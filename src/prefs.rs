@@ -2,13 +2,13 @@
 //!
 //! Every change is saved to the configuration file immediately.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 use adw::prelude::*;
-use gtk::{gio, glib};
+use gtk::{gdk, gio, glib, graphene};
 
 use crate::browsers::{Catalog, Entry, Family, Target};
 use crate::config::{self, Config, EntryOverride, InstanceConfig, OpenIn, RuleConfig, RuleKind};
@@ -47,6 +47,22 @@ impl ListRow {
         };
         target.grab_focus();
     }
+}
+
+/// Which reorderable list a row belongs to, so that a row can only be
+/// dropped on its own list.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum RowList {
+    Entries,
+    Rules,
+}
+
+/// What a dragged row carries: where it comes from.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, glib::Boxed)]
+#[boxed_type(name = "BrowserSelectorRowDrag")]
+struct RowDrag {
+    list: RowList,
+    index: usize,
 }
 
 pub struct Prefs {
@@ -241,6 +257,9 @@ impl Prefs {
             test_row,
             test_result,
         });
+
+        scroll_while_dragging(&prefs.entries_group);
+        scroll_while_dragging(&prefs.rules_group);
 
         // Signals.
         let p = prefs.clone();
@@ -462,6 +481,9 @@ impl Prefs {
                 .activatable(true)
                 .build();
             row.add_prefix(&entry_icon(e));
+            // Prefixes are prepended: the grip goes last to be leftmost.
+            let grip = drag_grip();
+            row.add_prefix(&grip);
             let switch = gtk::Switch::builder()
                 .active(!e.hidden)
                 .valign(gtk::Align::Center)
@@ -480,6 +502,10 @@ impl Prefs {
             up.connect_clicked(move |_| p.move_entry(i, false));
             let p = self.clone();
             down.connect_clicked(move |_| p.move_entry(i, true));
+            let p = self.clone();
+            make_reorderable(&row, &grip, RowDrag { list: RowList::Entries, index: i }, move |from, to| {
+                p.reorder_entry(from, to)
+            });
 
             self.entries_group.add(&row);
             rows.push(ListRow { row, switch: Some(switch), up, down });
@@ -530,6 +556,14 @@ impl Prefs {
         }
         state.swap(i, j);
         self.write_entries(state, Some((j, if down { Control::Down } else { Control::Up })));
+    }
+
+    /// Moves an entry dragged from `from` so that it ends up at `to`.
+    fn reorder_entry(self: &Rc<Self>, from: usize, to: usize) {
+        let mut state = self.entry_state();
+        if move_item(&mut state, from, to) {
+            self.write_entries(state, Some((to, Control::Row)));
+        }
     }
 
     fn set_entry_hidden(self: &Rc<Self>, i: usize, hidden: bool) {
@@ -622,7 +656,7 @@ impl Prefs {
             if let Some(e) = catalog.find(&inst.id) {
                 row.add_prefix(&entry_icon(&e));
             }
-            let delete = icon_button("user-trash-symbolic", "Eliminar");
+            let delete = icon_button("user-trash-symbolic", tr!("Delete"));
             row.add_suffix(&delete);
             let p = self.clone();
             row.connect_activated(move |_| p.instance_dialog(Some(i)));
@@ -917,6 +951,9 @@ impl Prefs {
                     .build();
                 row.add_prefix(&icon);
             }
+            // Prefixes are prepended: the grip goes last to be leftmost.
+            let grip = drag_grip();
+            row.add_prefix(&grip);
             if !rule.enabled {
                 row.add_css_class("dim-label");
             }
@@ -926,7 +963,7 @@ impl Prefs {
                 .tooltip_text(tr!("Enabled"))
                 .build();
             let (up, down) = move_buttons(i, n);
-            let delete = icon_button("user-trash-symbolic", "Eliminar");
+            let delete = icon_button("user-trash-symbolic", tr!("Delete"));
             row.add_suffix(&switch);
             row.add_suffix(&up);
             row.add_suffix(&down);
@@ -953,6 +990,10 @@ impl Prefs {
             down.connect_clicked(move |_| p.move_rule(i, true));
             let p = self.clone();
             delete.connect_clicked(move |_| p.delete_rule(i));
+            let p = self.clone();
+            make_reorderable(&row, &grip, RowDrag { list: RowList::Rules, index: i }, move |from, to| {
+                p.reorder_rule(from, to)
+            });
 
             self.rules_group.add(&row);
             rows.push(ListRow { row, switch: Some(switch), up, down });
@@ -976,6 +1017,21 @@ impl Prefs {
             |c| c.rules.swap(i, j),
             None,
             Some((j, if down { Control::Down } else { Control::Up })),
+        );
+    }
+
+    /// Moves a rule dragged from `from` so that it ends up at `to`.
+    fn reorder_rule(self: &Rc<Self>, from: usize, to: usize) {
+        let len = self.config.borrow().rules.len();
+        if from == to || from >= len || to >= len {
+            return;
+        }
+        self.update_focus(
+            |c| {
+                move_item(&mut c.rules, from, to);
+            },
+            None,
+            Some((to, Control::Row)),
         );
     }
 
@@ -1264,11 +1320,212 @@ fn add_button(tooltip: &str) -> gtk::Button {
 }
 
 fn move_buttons(i: usize, n: usize) -> (gtk::Button, gtk::Button) {
-    let up = icon_button("go-up-symbolic", "Subir");
-    let down = icon_button("go-down-symbolic", "Bajar");
+    let up = icon_button("go-up-symbolic", tr!("Move up"));
+    let down = icon_button("go-down-symbolic", tr!("Move down"));
     up.set_sensitive(i > 0);
     down.set_sensitive(i + 1 < n);
     (up, down)
+}
+
+/// Grip shown at the start of a row that can be dragged to reorder it.
+fn drag_grip() -> gtk::Image {
+    gtk::Image::builder()
+        .icon_name("list-drag-handle-symbolic")
+        .tooltip_text(tr!("Drag to reorder"))
+        .css_classes(["dim-label", "drag-grip"])
+        .cursor(&gdk::Cursor::from_name("grab", None).expect("cursor without fallback"))
+        .build()
+}
+
+/// Lets `row` be dragged by its `grip` and dropped over another row of the
+/// same list: above or below it depending on the pointer. `on_move(from,
+/// to)` gets the original and the final position.
+fn make_reorderable(
+    row: &adw::ActionRow,
+    grip: &gtk::Image,
+    drag: RowDrag,
+    on_move: impl Fn(usize, usize) + 'static,
+) {
+    ensure_drag_css();
+    // The handlers find the row through their controller: holding it in the
+    // closures would keep every rebuilt row alive.
+    fn grip_row(source: &gtk::DragSource) -> Option<adw::ActionRow> {
+        source.widget()?.ancestor(adw::ActionRow::static_type()).and_downcast()
+    }
+    fn target_row(target: &gtk::DropTarget) -> Option<adw::ActionRow> {
+        target.widget().and_downcast()
+    }
+
+    // --- Source: the grip --------------------------------------------------
+    let source = gtk::DragSource::builder().actions(gdk::DragAction::MOVE).build();
+    // Pointer position inside the row when the drag starts.
+    let hotspot = Rc::new(Cell::new((0, 0)));
+    let h = hotspot.clone();
+    source.connect_prepare(move |source, x, y| {
+        let point = graphene::Point::new(x as f32, y as f32);
+        let point = source
+            .widget()
+            .zip(grip_row(source))
+            .and_then(|(grip, row)| grip.compute_point(&row, &point))
+            .unwrap_or(point);
+        h.set((point.x() as i32, point.y() as i32));
+        Some(gdk::ContentProvider::for_value(&drag.to_value()))
+    });
+    source.connect_drag_begin(move |source, gdk_drag| {
+        let Some(row) = grip_row(source) else { return };
+        // The icon is a snapshot of the row inside a card, like the list.
+        let (width, height) = (row.width(), row.height());
+        let picture = gtk::Picture::for_paintable(&gtk::WidgetPaintable::new(Some(&row)).current_image());
+        picture.set_size_request(width, height);
+        let card = gtk::ListBox::builder().css_classes(["boxed-list"]).build();
+        card.append(&picture);
+        card.set_size_request(width, height);
+        gtk::DragIcon::for_drag(gdk_drag).set_child(Some(&card));
+        let (x, y) = hotspot.get();
+        gdk_drag.set_hotspot(x, y);
+        row.add_css_class("dragging");
+    });
+    source.connect_drag_end(|source, _, _| {
+        if let Some(row) = grip_row(source) {
+            row.remove_css_class("dragging");
+        }
+    });
+    grip.add_controller(source);
+
+    // --- Target: the whole row ---------------------------------------------
+    let target = gtk::DropTarget::new(RowDrag::static_type(), gdk::DragAction::MOVE);
+    // Know what is dragged while hovering, to only highlight valid drops.
+    target.set_preload(true);
+    let RowDrag { list, index } = drag;
+    // Final position of the dragged row, or None if the drop changes nothing.
+    let destination = move |value: Option<&glib::Value>, row: &adw::ActionRow, y: f64| {
+        let dragged = value?.get::<RowDrag>().ok().filter(|d| d.list == list)?;
+        let below = y > f64::from(row.height()) / 2.0;
+        let to = drop_index(dragged.index, index, below);
+        (to != dragged.index).then_some((dragged.index, to, below))
+    };
+    let clear = |row: &adw::ActionRow| {
+        row.remove_css_class("drop-above");
+        row.remove_css_class("drop-below");
+    };
+    target.connect_motion(move |target, _, y| {
+        let Some(row) = target_row(target) else { return gdk::DragAction::empty() };
+        clear(&row);
+        match destination(target.value().as_ref(), &row, y) {
+            Some((_, _, below)) => {
+                row.add_css_class(if below { "drop-below" } else { "drop-above" });
+                gdk::DragAction::MOVE
+            }
+            None => gdk::DragAction::empty(),
+        }
+    });
+    target.connect_leave(move |target| {
+        if let Some(row) = target_row(target) {
+            clear(&row);
+        }
+    });
+    target.connect_drop(move |target, value, _, y| {
+        let Some(row) = target_row(target) else { return false };
+        clear(&row);
+        match destination(Some(value), &row, y) {
+            Some((from, to, _)) => {
+                on_move(from, to);
+                true
+            }
+            None => false,
+        }
+    });
+    row.add_controller(target);
+}
+
+/// Scrolls the page of `group` while something is dragged near its top or
+/// bottom edge: the mouse wheel does nothing in the middle of a drag, so
+/// this is the only way to reach rows that are out of sight.
+fn scroll_while_dragging(group: &adw::PreferencesGroup) {
+    /// Height of the band, at each edge, that scrolls; and the top speed.
+    const EDGE: f64 = 64.0;
+    const MAX_STEP: f64 = 12.0;
+    let Some(scrolled) =
+        group.ancestor(gtk::ScrolledWindow::static_type()).and_downcast::<gtk::ScrolledWindow>()
+    else {
+        return;
+    };
+    let motion = gtk::DropControllerMotion::new();
+    // Pixels per frame: negative scrolls up.
+    let step = Rc::new(Cell::new(0.0));
+    let ticking = Rc::new(Cell::new(false));
+    let update = {
+        let (step, ticking) = (step.clone(), ticking.clone());
+        move |motion: &gtk::DropControllerMotion, y: f64| {
+            let Some(sw) = motion.widget().and_downcast::<gtk::ScrolledWindow>() else { return };
+            let height = f64::from(sw.height());
+            step.set(if y < EDGE {
+                -MAX_STEP * (EDGE - y) / EDGE
+            } else if y > height - EDGE {
+                MAX_STEP * (y - (height - EDGE)) / EDGE
+            } else {
+                0.0
+            });
+            if step.get() == 0.0 || ticking.replace(true) {
+                return;
+            }
+            let (step, ticking, motion) = (step.clone(), ticking.clone(), motion.clone());
+            sw.add_tick_callback(move |sw, _| {
+                if step.get() == 0.0 || !motion.contains_pointer() {
+                    ticking.set(false);
+                    return glib::ControlFlow::Break;
+                }
+                let adj = sw.vadjustment();
+                adj.set_value((adj.value() + step.get()).clamp(adj.lower(), adj.upper() - adj.page_size()));
+                glib::ControlFlow::Continue
+            });
+        }
+    };
+    let on_enter = update.clone();
+    motion.connect_enter(move |m, _, y| on_enter(m, y));
+    motion.connect_motion(move |m, _, y| update(m, y));
+    motion.connect_leave(move |_| step.set(0.0));
+    scrolled.add_controller(motion);
+}
+
+/// Final position of a row dragged from `from` and dropped above (or
+/// `below`) the row at `over`, once it has been taken out of the list.
+fn drop_index(from: usize, over: usize, below: bool) -> usize {
+    let insert_at = over + usize::from(below);
+    if insert_at > from { insert_at - 1 } else { insert_at }
+}
+
+/// Moves the item at `from` to position `to`, shifting the ones between.
+/// Returns false (and changes nothing) if there is nothing to move.
+fn move_item<T>(items: &mut Vec<T>, from: usize, to: usize) -> bool {
+    if from == to || from >= items.len() || to >= items.len() {
+        return false;
+    }
+    let item = items.remove(from);
+    items.insert(to, item);
+    true
+}
+
+/// Styles for dragging rows: where the row will land and the row that is
+/// being moved. Loaded once per display.
+fn ensure_drag_css() {
+    thread_local!(static LOADED: Cell<bool> = const { Cell::new(false) });
+    if LOADED.replace(true) {
+        return;
+    }
+    let Some(display) = gdk::Display::default() else { return };
+    let provider = gtk::CssProvider::new();
+    provider.load_from_string(
+        "row.drop-above { box-shadow: inset 0 2px 0 0 var(--accent-bg-color); }\n\
+         row.drop-below { box-shadow: inset 0 -2px 0 0 var(--accent-bg-color); }\n\
+         row.dragging { opacity: 0.4; }\n\
+         .drag-grip { padding: 6px 2px; }\n",
+    );
+    gtk::style_context_add_provider_for_display(
+        &display,
+        &provider,
+        gtk::STYLE_PROVIDER_PRIORITY_APPLICATION,
+    );
 }
 
 fn combo_row(title: &str, items: &[impl AsRef<str>]) -> adw::ComboRow {
@@ -1409,5 +1666,32 @@ mod tests {
         assert_eq!(parse_args(&join_args(&args)).unwrap(), args);
         assert!(parse_args("'sin cerrar").is_err());
         assert!(parse_args("  ").unwrap().is_empty());
+    }
+
+    #[test]
+    fn drop_positions() {
+        // Dropping on either side of itself changes nothing.
+        assert_eq!(drop_index(2, 2, false), 2);
+        assert_eq!(drop_index(2, 2, true), 2);
+        assert_eq!(drop_index(2, 1, true), 2);
+        assert_eq!(drop_index(2, 3, false), 2);
+        // Upwards and downwards.
+        assert_eq!(drop_index(3, 0, false), 0);
+        assert_eq!(drop_index(3, 0, true), 1);
+        assert_eq!(drop_index(0, 3, false), 2);
+        assert_eq!(drop_index(0, 3, true), 3);
+    }
+
+    #[test]
+    fn moves_items() {
+        let mut v = vec!['a', 'b', 'c', 'd'];
+        assert!(move_item(&mut v, 3, 0));
+        assert_eq!(v, ['d', 'a', 'b', 'c']);
+        assert!(move_item(&mut v, 0, 2));
+        assert_eq!(v, ['a', 'b', 'd', 'c']);
+        assert!(!move_item(&mut v, 1, 1));
+        assert!(!move_item(&mut v, 4, 0));
+        assert!(!move_item(&mut v, 0, 4));
+        assert_eq!(v, ['a', 'b', 'd', 'c']);
     }
 }
