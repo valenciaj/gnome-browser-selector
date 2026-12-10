@@ -656,7 +656,7 @@ impl Prefs {
             if let Some(e) = catalog.find(&inst.id) {
                 row.add_prefix(&entry_icon(&e));
             }
-            let delete = icon_button("user-trash-symbolic", "Eliminar");
+            let delete = icon_button("user-trash-symbolic", tr!("Delete"));
             row.add_suffix(&delete);
             let p = self.clone();
             row.connect_activated(move |_| p.instance_dialog(Some(i)));
@@ -963,7 +963,7 @@ impl Prefs {
                 .tooltip_text(tr!("Enabled"))
                 .build();
             let (up, down) = move_buttons(i, n);
-            let delete = icon_button("user-trash-symbolic", "Eliminar");
+            let delete = icon_button("user-trash-symbolic", tr!("Delete"));
             row.add_suffix(&switch);
             row.add_suffix(&up);
             row.add_suffix(&down);
@@ -1320,8 +1320,8 @@ fn add_button(tooltip: &str) -> gtk::Button {
 }
 
 fn move_buttons(i: usize, n: usize) -> (gtk::Button, gtk::Button) {
-    let up = icon_button("go-up-symbolic", "Subir");
-    let down = icon_button("go-down-symbolic", "Bajar");
+    let up = icon_button("go-up-symbolic", tr!("Move up"));
+    let down = icon_button("go-down-symbolic", tr!("Move down"));
     up.set_sensitive(i > 0);
     down.set_sensitive(i + 1 < n);
     (up, down)
