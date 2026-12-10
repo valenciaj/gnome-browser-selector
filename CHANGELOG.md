@@ -5,6 +5,20 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.7.0] - 2026-12-10
+
+### Added
+
+- Browsers, profiles and rules can be reordered in the preferences by dragging
+  a row by the grip on its left and dropping it above or below another one. A
+  line shows where it will land, and the page scrolls when you drag near its
+  top or bottom edge. The arrows still work.
+
+### Fixed
+
+- The tooltips of the move up, move down and delete buttons showed in Spanish
+  in the English interface.
+
 ## [0.6.0] - 2026-12-04
 
 ### Added
@@ -110,6 +124,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - TOML configuration in `~/.config/gnome-browser-selector/config.toml`.
 - `Makefile` to install in `~/.local` and register the default browser.
 
+[0.7.0]: https://github.com/valenciaj/gnome-browser-selector/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/valenciaj/gnome-browser-selector/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/valenciaj/gnome-browser-selector/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/valenciaj/gnome-browser-selector/compare/v0.3.0...v0.4.0

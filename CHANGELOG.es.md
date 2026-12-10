@@ -5,6 +5,20 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/);
 el proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.7.0] - 2026-12-10
+
+### Añadido
+
+- Los navegadores, perfiles y reglas se pueden reordenar en las preferencias
+  arrastrando una fila por el asa de su izquierda y soltándola encima o debajo
+  de otra. Una línea indica dónde caerá, y la página se desplaza al arrastrar
+  cerca de su borde superior o inferior. Las flechas siguen funcionando.
+
+### Corregido
+
+- Las descripciones emergentes de los botones de subir, bajar y eliminar
+  salían en español en la interfaz en inglés.
+
 ## [0.6.0] - 2026-12-04
 
 ### Añadido
@@ -114,6 +128,7 @@ el proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 - `Makefile` para instalar en `~/.local` y registrar el navegador
   predeterminado.
 
+[0.7.0]: https://github.com/valenciaj/gnome-browser-selector/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/valenciaj/gnome-browser-selector/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/valenciaj/gnome-browser-selector/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/valenciaj/gnome-browser-selector/compare/v0.3.0...v0.4.0
