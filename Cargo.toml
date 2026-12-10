@@ -4,6 +4,7 @@ version = "0.7.0"
 edition = "2024"
 rust-version = "1.88"
 description = "Choose which browser, profile or instance opens each link in GNOME"
+authors = ["Javier Valencia"]
 license = "MIT"
 repository = "https://github.com/valenciaj/gnome-browser-selector"
 keywords = ["gnome", "browser", "gtk4", "libadwaita"]

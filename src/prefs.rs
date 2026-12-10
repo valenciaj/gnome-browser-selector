@@ -11,7 +11,7 @@ use adw::prelude::*;
 use gtk::{gdk, gio, glib, graphene};
 
 use crate::browsers::{Catalog, Entry, Family, Target};
-use crate::config::{self, Config, EntryOverride, InstanceConfig, OpenIn, RuleConfig, RuleKind};
+use crate::config::{self, APP_ID, Config, EntryOverride, InstanceConfig, OpenIn, RuleConfig, RuleKind};
 use crate::default_browser;
 use crate::rules::{self, Rule};
 use crate::tray;
@@ -120,7 +120,12 @@ impl Prefs {
             Err(e) => (Config::default(), Some(format!("{e:#}"))),
         };
 
-        let dialog = adw::PreferencesDialog::builder().title(tr!("Preferences")).search_enabled(true).build();
+        let dialog = adw::PreferencesDialog::builder()
+            .title(tr!("Preferences"))
+            .search_enabled(true)
+            // Room for the four page names without cutting them.
+            .content_width(720)
+            .build();
 
         // --- General -------------------------------------------------------
         let general = page("general", tr!("General"), "emblem-system-symbolic");
@@ -233,9 +238,13 @@ impl Prefs {
             placeholder(tr!("No rules yet. Add one, or tick \"Remember this choice\" in the selector."));
         rules_page.add(&rules_group);
 
+        // --- About -----------------------------------------------------------
+        let (about_page, version_button) = about_page();
+
         dialog.add(&general);
         dialog.add(&browsers_page);
         dialog.add(&rules_page);
+        dialog.add(&about_page);
 
         let prefs = Rc::new(Prefs {
             dialog,
@@ -258,6 +267,7 @@ impl Prefs {
             test_result,
         });
 
+        load_css();
         scroll_while_dragging(&prefs.entries_group);
         scroll_while_dragging(&prefs.rules_group);
 
@@ -286,6 +296,11 @@ impl Prefs {
         add_rule.connect_clicked(move |_| p.rule_dialog(None));
         let p = prefs.clone();
         prefs.test_row.connect_changed(move |_| p.update_test());
+        let p = prefs.clone();
+        version_button.connect_clicked(move |b| {
+            b.clipboard().set_text(VERSION);
+            p.toast(tr!("Version copied to the clipboard"));
+        });
 
         prefs.reload_catalog();
         prefs.refresh_default();
@@ -1327,6 +1342,118 @@ fn move_buttons(i: usize, n: usize) -> (gtk::Button, gtk::Button) {
     (up, down)
 }
 
+const VERSION: &str = env!("CARGO_PKG_VERSION");
+
+/// The About page: what the application is, its links and versions.
+/// Returns the page and the version button (it copies the version).
+fn about_page() -> (adw::PreferencesPage, gtk::Button) {
+    let about = page("about", tr!("About"), "help-about-symbolic");
+
+    // Header, like GNOME's About dialogs.
+    let header = gtk::Box::builder()
+        .orientation(gtk::Orientation::Vertical)
+        .spacing(6)
+        .halign(gtk::Align::Center)
+        .margin_top(6)
+        .build();
+    let icon = gtk::Image::builder()
+        .icon_name(APP_ID)
+        .pixel_size(128)
+        .css_classes(["icon-dropshadow"])
+        .margin_bottom(6)
+        .build();
+    let name = gtk::Label::builder().label(tr!("Browser Selector")).css_classes(["title-1"]).build();
+    let developer = gtk::Label::new(Some(env!("CARGO_PKG_AUTHORS")));
+    let version = gtk::Button::builder()
+        .label(VERSION)
+        .tooltip_text(tr!("Copy the version"))
+        .halign(gtk::Align::Center)
+        .margin_top(6)
+        .css_classes(["flat", "about-version"])
+        .build();
+    let description = gtk::Label::builder()
+        .label(crate::i18n::tr(env!("CARGO_PKG_DESCRIPTION")))
+        .wrap(true)
+        .justify(gtk::Justification::Center)
+        .css_classes(["dim-label"])
+        .margin_top(6)
+        .build();
+    header.append(&icon);
+    header.append(&name);
+    header.append(&developer);
+    header.append(&version);
+    header.append(&description);
+    let g = adw::PreferencesGroup::new();
+    g.add(&header);
+    about.add(&g);
+
+    let repo = env!("CARGO_PKG_REPOSITORY");
+    let g = adw::PreferencesGroup::new();
+    for (title, url) in [
+        (tr!("Website"), repo.to_string()),
+        (tr!("Report an Issue"), format!("{repo}/issues")),
+        (
+            tr!("Release Notes"),
+            tr!("https://github.com/valenciaj/gnome-browser-selector/blob/main/CHANGELOG.md").into(),
+        ),
+        (
+            tr!("User Manual"),
+            tr!("https://github.com/valenciaj/gnome-browser-selector/blob/main/docs/manual/manual.en.md")
+                .into(),
+        ),
+    ] {
+        g.add(&link_row(title, &url));
+    }
+    about.add(&g);
+
+    let g = group(tr!("Details"), None);
+    let info = |title: &str, value: &str| {
+        let row = adw::ActionRow::builder()
+            .title(title)
+            .subtitle(value)
+            .subtitle_selectable(true)
+            .use_markup(false)
+            .css_classes(["property"])
+            .build();
+        g.add(&row);
+    };
+    info(tr!("Application ID"), APP_ID);
+    info(
+        tr!("Libraries"),
+        &format!(
+            "GTK {}.{}.{} · libadwaita {}.{}.{}",
+            gtk::major_version(),
+            gtk::minor_version(),
+            gtk::micro_version(),
+            adw::major_version(),
+            adw::minor_version(),
+            adw::micro_version()
+        ),
+    );
+    let license = link_row(tr!("License"), &format!("{repo}/blob/main/LICENSE"));
+    license.set_subtitle(&tr!("MIT License · © 2026 {author}", author = env!("CARGO_PKG_AUTHORS")));
+    g.add(&license);
+    about.add(&g);
+
+    (about, version)
+}
+
+/// A row that opens `url` in the browser.
+fn link_row(title: &str, url: &str) -> adw::ActionRow {
+    let row = adw::ActionRow::builder().title(title).tooltip_text(url).activatable(true).build();
+    row.add_suffix(&gtk::Image::from_icon_name("adw-external-link-symbolic"));
+    let url = url.to_string();
+    row.connect_activated(move |row| {
+        let parent = row.root().and_downcast::<gtk::Window>();
+        gtk::UriLauncher::new(&url).launch(parent.as_ref(), gio::Cancellable::NONE, |res| {
+            if let Err(e) = res {
+                eprintln!("{}: {e}", tr!("error"));
+            }
+        });
+    });
+    row
+}
+
 /// Grip shown at the start of a row that can be dragged to reorder it.
 fn drag_grip() -> gtk::Image {
     gtk::Image::builder()
@@ -1346,7 +1473,6 @@ fn make_reorderable(
     drag: RowDrag,
     on_move: impl Fn(usize, usize) + 'static,
 ) {
-    ensure_drag_css();
     // The handlers find the row through their controller: holding it in the
     // closures would keep every rebuilt row alive.
     fn grip_row(source: &gtk::DragSource) -> Option<adw::ActionRow> {
@@ -1506,9 +1632,9 @@ fn move_item<T>(items: &mut Vec<T>, from: usize, to: usize) -> bool {
     true
 }
 
-/// Styles for dragging rows: where the row will land and the row that is
-/// being moved. Loaded once per display.
-fn ensure_drag_css() {
+/// Styles of the preferences: where a dragged row will land, the row that
+/// is being moved and the About page. Loaded once.
+fn load_css() {
     thread_local!(static LOADED: Cell<bool> = const { Cell::new(false) });
     if LOADED.replace(true) {
         return;
@@ -1519,7 +1645,10 @@ fn ensure_drag_css() {
         "row.drop-above { box-shadow: inset 0 2px 0 0 var(--accent-bg-color); }\n\
          row.drop-below { box-shadow: inset 0 -2px 0 0 var(--accent-bg-color); }\n\
          row.dragging { opacity: 0.4; }\n\
-         .drag-grip { padding: 6px 2px; }\n",
+         .drag-grip { padding: 6px 2px; }\n\
+         .about-version { padding: 3px 18px; border-radius: 999px; min-height: 0; \
+                          color: var(--accent-color); \
+                          background: color-mix(in srgb, var(--accent-bg-color) 12%, transparent); }\n",
     );
     gtk::style_context_add_provider_for_display(
         &display,

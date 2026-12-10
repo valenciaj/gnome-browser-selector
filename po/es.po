@@ -50,6 +50,9 @@ msgstr ", en modo privado"
 msgid "A browser with its own data (sharing no session, cookies or extensions with the rest), or a profile with extra arguments."
 msgstr "Un navegador con sus propios datos (no comparte sesión, cookies ni extensiones con el resto), o un perfil con argumentos extra."
 
+msgid "About"
+msgstr "Acerca de"
+
 msgid "Add"
 msgstr "Añadir"
 
@@ -67,6 +70,9 @@ msgstr "Quitar siempre los parámetros de rastreo"
 
 msgid "Always show the selector, ignoring the rules"
 msgstr "Mostrar siempre el selector, ignorando las reglas"
+
+msgid "Application ID"
+msgstr "ID de la aplicación"
 
 msgid "Arguments"
 msgstr "Argumentos"
@@ -107,6 +113,9 @@ msgstr "Fichero de configuración"
 msgid "Copy link and close (Ctrl+C)"
 msgstr "Copiar enlace y cerrar (Ctrl+C)"
 
+msgid "Copy the version"
+msgstr "Copiar la versión"
+
 msgid "Could not create the file: {error}"
 msgstr "No se pudo crear el fichero: {error}"
 
@@ -133,6 +142,9 @@ msgstr "Eliminar"
 
 msgid "Description (optional)"
 msgstr "Descripción (opcional)"
+
+msgid "Details"
+msgstr "Detalles"
 
 msgid "Domain"
 msgstr "Dominio"
@@ -188,11 +200,20 @@ msgstr "Argumentos no válidos: {error}"
 msgid "Isolated data"
 msgstr "Datos aislados"
 
+msgid "Libraries"
+msgstr "Bibliotecas"
+
+msgid "License"
+msgstr "Licencia"
+
 msgid "Link"
 msgstr "Enlace"
 
 msgid "List the available browsers, profiles and instances"
 msgstr "Listar los navegadores, perfiles e instancias disponibles"
+
+msgid "MIT License · © 2026 {author}"
+msgstr "Licencia MIT · © 2026 {author}"
 
 msgid "Make the selector the default web browser"
 msgstr "Registrar el selector como navegador predeterminado"
@@ -314,11 +335,17 @@ msgstr "Expresión regular"
 msgid "Regular expression over the whole URL, case-insensitive. Example: ^https://github\\.com/valenciaj-labs/"
 msgstr "Expresión regular sobre la URL completa, sin distinguir mayúsculas. Ejemplo: ^https://github\\.com/valenciaj-labs/"
 
+msgid "Release Notes"
+msgstr "Notas de la versión"
+
 msgid "Remove tracking parameters"
 msgstr "Quitar parámetros de rastreo"
 
 msgid "Rename"
 msgstr "Cambiar nombre"
+
+msgid "Report an Issue"
+msgstr "Informar de un problema"
 
 msgid "Reset"
 msgstr "Restablecer"
@@ -419,6 +446,15 @@ msgstr "Uso:"
 msgid "Use the selector"
 msgstr "Usar el selector"
 
+msgid "User Manual"
+msgstr "Manual de usuario"
+
+msgid "Version copied to the clipboard"
+msgstr "Versión copiada al portapapeles"
+
+msgid "Website"
+msgstr "Sitio web"
+
 msgid "Will open with {entry}"
 msgstr "Se abrirá con {entry}"
 
@@ -497,8 +533,14 @@ msgstr "¿has ejecutado «make install»?"
 msgid "hidden"
 msgstr "oculta"
 
+msgid "https://github.com/valenciaj/gnome-browser-selector/blob/main/CHANGELOG.md"
+msgstr "https://github.com/valenciaj/gnome-browser-selector/blob/main/CHANGELOG.es.md"
+
 msgid "https://github.com/valenciaj/gnome-browser-selector/blob/main/data/config.example.toml"
 msgstr "https://github.com/valenciaj/gnome-browser-selector/blob/main/data/config.example.es.toml"
+
+msgid "https://github.com/valenciaj/gnome-browser-selector/blob/main/docs/manual/manual.en.md"
+msgstr "https://github.com/valenciaj/gnome-browser-selector/blob/main/docs/manual/manual.es.md"
 
 msgid "in a prefix, \"*\" is only allowed at the end"
 msgstr "en un prefijo, «*» solo se admite al final"
